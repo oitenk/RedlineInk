@@ -1,6 +1,41 @@
 # Changelog
 
-## 0.1.21
+## 0.1.22
+
+NEW! D.O.P.E.'s own dashboards as examples: the Templates sheet also lists the seven dashboards that ship with D.O.P.E. (Info Cluster and the six template dashboards as D.O.P.E. has them), each opening as a new design to look at or make your own version of.
+
+NEW! 0-60 readouts for the info screen: the 0-60 mph time (0-100 km/h on a km/h dashboard), counting up during a run and held once it ends, and the car's best, marked LC when launch control made it. Needs "Save to D.O.P.E." and D.O.P.E. 0.5.279 or later.
+
+NEW! Gearbox readout: MT while a manual gearbox mod (such as Manual Transmission) drives in manual, AT otherwise, grayed out in the design's unlit color when neither mod is installed. Every template has one beside its gear. Needs "Save to D.O.P.E." and D.O.P.E. 0.5.136 or later.
+
+With a gearbox mod that tells D.O.P.E. its shift mode, the gearbox readout shows it in place of MT: SQ sequential, SQC sequential with clutch, H the H-shifter. Needs D.O.P.E. 0.5.150 or later.
+
+NEW! Speed scale from each car (D.O.P.E. 0.5.102 or later): the dial reads to the car's top speed as the speedometer shows it, a tenth over, rounded up to a whole number step, with no more numbers than the design has. Arcs get Marks per speed number, so tick marks and dashes re-space with the numbers. The test drive's Car top speed slider shows how a car would see it. On for new designs and the templates.
+
+The templates' speedometers now read to 280 mph (Utility's speed bar to 200), with a number every 40. The old Sport cluster
+example is gone; a new design starts from Neon Twin.
+
+NEW! Five more of the game's own fonts for texts and numbers: Orbitron, Blender (the font of the game's menus), Industry, Arame and
+Arial, with every style each one has (Blender has italics, Orbitron goes up to Black). The editor draws them with close look-alikes.
+Needs "Save to D.O.P.E." and D.O.P.E. 0.5.96 or later; the redscript export takes them too.
+
+NEW! Templates: the Example button is now Templates, a gallery of six ready-made dashboards to start from: Neon Twin, Night
+City OS, Muscle, Utility, Digital Sweep and Clean Analog, each in a different font, with the
+info screen pages (radio, tires, launch rpm, switches) and D.O.P.E.'s warning lights. Undo brings back what you had.
+A template opens as your own copy ("My Neon Twin" and so on), so saving it to D.O.P.E. never lands on the ready-made file
+D.O.P.E. 0.5.97 ships with the same name. In the game, pick any of them in D.O.P.E.'s Dashboard setting.
+
+NEW! Tire group: every tire's pressure in one box that lays itself out for the car. Its box is split into two columns (left
+tires, right tires) and a row for each axle, so 2 rows on a car with four wheels and 3 on a six-wheeler. Each tire takes its
+warning and alarm color like the single readouts. Find it in the tools (P) and under Add a part. Needs "Save to D.O.P.E." and
+D.O.P.E. 0.5.89 or later.
+
+NEW! Middle left and middle right tire pressure readouts for six-wheelers. They show -- on a car with four wheels. Needs
+D.O.P.E. 0.5.89 or later.
+
+NEW! The test drive has a Six-wheeler switch, and the tire leak button can let down any tire, the middle pair too.
+
+Tire pressure texts in the editor now use American spelling.
 
 NEW! Date readout: the in-game date from DigitalVixen's Calendar mod, in a format of your choice (from "Saturday, April 10, 2077" to
 just "Sat"). It shows -- in the game without Calendar installed. Needs "Save to D.O.P.E." and D.O.P.E. 0.5.30 or later.

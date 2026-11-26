@@ -93,6 +93,9 @@ const full = {
       redFrom: 1, opacity: 0.8, light: { when: 'flag', flag: 'dial', effect: 'flash', period: 0.5 } },
     { id: 'e27', type: 'text', name: 'Speed', x: 0, y: 0, w: 10, h: 10, content: 'speed', font: 'raj',
       style: 'Bogus', size: 10, align: 'center', color: 'not-a-color', opacity: 2 },
+    // a tire group: only D.O.P.E.'s dashboard files draw it, so the script leaves it out
+    { id: 'e40', type: 'tyres', name: 'TIRE PRESSURES', x: 500, y: 20, w: 80, h: 40, font: 'raj', style: 'Medium', size: 18,
+      align: 'center', color: '#ffffff', colorWarn: '#ffcc00', colorAlarm: '#ff2a2a', opacity: 1 },
   ],
 };
 
@@ -170,6 +173,8 @@ const carTuning = {
     { id: 'o6', type: 'text', name: 'Mode on colour', x: 260, y: 80, w: 120, h: 28, content: 'driveMode', font: 'raj', style: 'Bold',
       size: 20, align: 'center', color: '#ffffff', opacity: 1, modeComfortColor: '#7fd38a', modeSportColor: '#ffb020', modeTrackColor: '#ff3d3d',
       light: { when: 'ct', lamp: 'headlights', effect: 'color', onColor: '#ffffff' } },
+    { id: 'o7', type: 'tyres', name: 'TIRE PRESSURES', x: 400, y: 50, w: 80, h: 60, font: 'digital', style: 'Regular', size: 16,
+      align: 'right', color: '#ffffff', colorWarn: '#ffcc00', colorAlarm: '#ff2a2a', opacity: 1, page: 1 },
   ]),
 };
 // A design that uses D.O.P.E. lights without the D.O.P.E. feed, and a flag holding code: the checks catch both.
@@ -200,7 +205,19 @@ const icons = {
     y: 10 + Math.floor(i / 8) * 78, w: 64, h: 64, rotation: 0, color: icon.color, opacity: 1, atlas: icon.atlas, part: icon.part },
     icon.lamp ? { light: { when: 'ct', lamp: icon.lamp, effect: 'show' } } : {})),
 };
-const cases = { full, plain, empty, carTuning, carTuningHidden, misfed, icons };
+// every game font in every style it has (0.1.22), and one asking a style its font lacks (falls back to the first)
+const fontEls = [];
+Object.entries(gen.FONTS).forEach(([key, font], fi) => font.styles.forEach((style, si) => fontEls.push({ id: 'f' + fi + '_' + si,
+  type: 'text', name: font.label + ' ' + style, x: 10 + si * 150, y: 10 + fi * 40, w: 140, h: 30, content: 'static', text: key + ' ' + style,
+  font: key, style: style, size: 18, align: 'left', color: '#ffffff', opacity: 1 })));
+fontEls.push({ id: 'fx', type: 'text', name: 'Missing style', x: 10, y: 300, w: 140, h: 30, content: 'speed', font: 'industry',
+  style: 'Medium', size: 18, align: 'left', color: '#ffffff', opacity: 1 });
+fontEls.push({ id: 'fn', type: 'numbers', name: 'Orbitron numbers', cx: 320, cy: 200, r: 90, start: 150, sweep: 240, source: 'rpm',
+  step: 1, turn: 'upright', font: 'orbitron', style: 'Black', size: 14, color: '#ffffff', colorRed: '#ff3d3d', redFrom: 0.85, opacity: 1 });
+const fonts = { name: 'Fonts', className: 'RedlineFontsDash', module: 'RedlineFonts', width: 640, height: 340, anchor: 'BottomCenter',
+  hook: 'none', hideStock: false, units: 'kmh', speedMax: 260, rpmMax: 8000, rpmFromCar: false, gearMap: 'stock', elements: fontEls };
+
+const cases = { full, plain, empty, carTuning, carTuningHidden, misfed, icons, fonts };
 for (const [key, design] of Object.entries(cases)) {
   const dir = path.join(outRoot, key, 'r6', 'scripts', gen.installFolderFor(design));
   fs.mkdirSync(dir, { recursive: true });
@@ -208,4 +225,60 @@ for (const [key, design] of Object.entries(cases)) {
   fs.writeFileSync(path.join(dir, gen.fileNameFor(design)), code);
   console.log(key + ': ' + gen.fileNameFor(design) + ' in ' + gen.installFolderFor(design) + ', '
     + code.split('\n').length + ' lines; checks: ' + JSON.stringify(gen.check(design)));
+}
+
+// The tire group's layout (D.O.P.E. 0.5.89), as the game lays it out: two equal columns (left tires, right tires) and
+// a row for each axle, fronts first, the middle pair on a six-wheeler, rears last. Stops the run if it is not so.
+{
+  const assert = require('assert');
+  const el = { type: 'tyres', x: 10, y: 20, w: 80, h: 60, align: 'left', page: 2, action: 'traction', light: { when: 'ct' } };
+  const cells = (six) => gen.tyreCells(el, { sixWheeler: six }).map((c) => [c.content, c.x, c.y, c.w, c.h]);
+  assert.deepStrictEqual(cells(false), [['tyreFL', 10, 20, 40, 30], ['tyreFR', 50, 20, 40, 30],
+    ['tyreRL', 10, 50, 40, 30], ['tyreRR', 50, 50, 40, 30]]);
+  assert.deepStrictEqual(cells(true), [['tyreFL', 10, 20, 40, 20], ['tyreFR', 50, 20, 40, 20],
+    ['tyreML', 10, 40, 40, 20], ['tyreMR', 50, 40, 40, 20], ['tyreRL', 10, 60, 40, 20], ['tyreRR', 50, 60, 40, 20]]);
+  const cell = gen.tyreCells(el, {})[0];
+  assert.strictEqual(cell.type, 'text'); assert.strictEqual(cell.align, 'left'); assert.strictEqual(cell.page, 2);
+  assert.ok(!cell.action && !cell.light);
+  // each cell reads as that tire's readout: the middle pair -- on a four-wheeler, levels from its own loss
+  const design = { units: 'mph', elements: [] };
+  const live = (six) => ({ metric: false, tyreUnit: 1, sixWheeler: six, tyres: [32, 32, 32, 32, 30, 0], tyreLoss: [0, 0, 0, 0, 0.15, 1] });
+  const texts = (six) => gen.tyreCells(el, live(six)).map((c) => gen.textValue(design, c, live(six)));
+  assert.deepStrictEqual(texts(false), ['32', '32', '32', '32']);
+  assert.deepStrictEqual(texts(true), ['32', '32', '30', '0', '32', '32']);
+  assert.strictEqual(gen.textValue(design, { type: 'text', content: 'tyreML' }, live(false)), '--');
+  assert.strictEqual(gen.tyreLevel(live(false), 5), 0);
+  assert.strictEqual(gen.tyreLevel(live(true), 4), 1);
+  assert.strictEqual(gen.tyreLevel(live(true), 5), 2);
+  // the script leaves the group out without failing
+  assert.ok(!gen.generate(full, { date: '2026-10-17' }).includes('TIRE PRESSURES'));
+  console.log('tire group layout: ok');
+}
+
+// Fonts (0.1.22): a style the font lacks falls back to its first, an unknown font to Rajdhani; the export names the style asked
+// for only where the font has it.
+{
+  const assert = require('assert');
+  assert.strictEqual(gen.fontStyleOf({ font: 'industry', style: 'Medium' }), 'Demi');
+  assert.strictEqual(gen.fontStyleOf({ font: 'blender', style: 'Bold Italic' }), 'Bold Italic');
+  assert.strictEqual(gen.fontStyleOf({ font: 'nope', style: 'Bold' }), 'Bold');
+  assert.strictEqual(gen.fontKeyOf({ font: 'nope' }), 'raj');
+  Object.values(gen.FONTS).forEach((f) => f.styles.forEach((s) => assert.ok(gen.FONT_WEIGHTS[s], 'weight for ' + s)));
+  const code = gen.generate(fonts, { date: '2026-10-17' });
+  assert.ok(code.includes('n"Demi"') && !code.includes('industry.inkfontfamily", n"Medium"'));
+  console.log('fonts: ok');
+}
+
+// The templates (0.1.22): each builds, passes the checks a D.O.P.E. dashboard needs, and is written out as a dashboard file.
+{
+  const T = require('../templates.js');
+  const dir = path.join(outRoot, 'templates');
+  fs.mkdirSync(dir, { recursive: true });
+  T.LIST.forEach((t) => {
+    const d = t.build();
+    d.elements.forEach((e, i) => { e.id = t.key + i; });
+    const file = gen.dashboardFile(d);
+    fs.writeFileSync(path.join(dir, gen.dashboardFileName(d)), typeof file === 'string' ? file : JSON.stringify(file, null, 2));
+    console.log('template ' + t.key + ': ' + d.elements.length + ' parts; checks: ' + JSON.stringify(gen.check(d)));
+  });
 }

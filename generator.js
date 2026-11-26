@@ -12,13 +12,35 @@
   const MPS_TO_KMH = 3.6;
   const MPS_TO_MPH = 2.2369363;
 
+  // The game's own fonts (the .inkfontfamily files in basegame_1_engine.archive, with the style names they hold).
+  // Keep in step with D.O.P.E.'s DopeLabDashFontPath / DopeLabDashFontStyle (Dashboards.reds). `web` is the stand-in
+  // the editor draws with (the game's font files are not ours to ship), `weights` gives each style's weight and slant.
+  // A style a font does not have falls back to its first style.
   const FONTS = {
     raj: { label: 'Rajdhani', path: 'base\\gameplay\\gui\\fonts\\raj\\raj.inkfontfamily',
-      styles: ['Regular', 'Medium', 'Semi-Bold', 'Bold'] },
+      styles: ['Regular', 'Medium', 'Semi-Bold', 'Bold'],
+      web: 'Rajdhani, "Barlow Condensed", sans-serif' },
     digital: { label: 'Digital readout',
       path: 'base\\gameplay\\gui\\fonts\\digital_readout\\digitalreadout.inkfontfamily',
-      styles: ['Regular'] },
+      styles: ['Regular'], web: '"Share Tech Mono", Consolas, monospace' },
+    orbitron: { label: 'Orbitron', path: 'base\\gameplay\\gui\\fonts\\orbitron\\orbitron.inkfontfamily',
+      styles: ['Regular', 'Medium', 'Bold', 'Black'], web: 'Orbitron, sans-serif' },
+    blender: { label: 'Blender (the game\'s menus)', path: 'base\\gameplay\\gui\\fonts\\blender\\blender.inkfontfamily',
+      styles: ['Book', 'Book Italic', 'Bold', 'Bold Italic'], web: '"Barlow Semi Condensed", "Barlow Condensed", sans-serif' },
+    industry: { label: 'Industry', path: 'base\\gameplay\\gui\\fonts\\industry\\industry.inkfontfamily',
+      styles: ['Demi'], web: 'Saira, sans-serif' },
+    arame: { label: 'Arame', path: 'base\\gameplay\\gui\\fonts\\arame\\arame.inkfontfamily',
+      styles: ['Regular', 'Bold'], web: 'Oxanium, sans-serif' },
+    arial: { label: 'Arial', path: 'base\\gameplay\\gui\\fonts\\arial\\arial.inkfontfamily',
+      styles: ['Regular', 'Bold'], web: 'Arial, Helvetica, sans-serif' },
   };
+  const FONT_WEIGHTS = { Regular: [400], Book: [400], 'Book Italic': [400, true], Medium: [500], 'Semi-Bold': [600], Demi: [600],
+    Bold: [700], 'Bold Italic': [700, true], Black: [900] };
+  function fontKeyOf(el) { return FONTS[el && el.font] ? el.font : 'raj'; }
+  function fontStyleOf(el) {
+    const f = FONTS[fontKeyOf(el)];
+    return f.styles.includes(el && el.style) ? el.style : f.styles[0];
+  }
 
   const ANCHORS = {
     TopLeft: [0, 0], TopCenter: [0.5, 0], TopRight: [1, 0],
@@ -36,17 +58,17 @@
   // Car Tuning build sent them all).
   const CT_LAMPS = [
     { key: 'traction', label: 'Traction control', flashes: true, optional: true,
-      help: 'Lit while traction control is switched off; flashes while it acts. Hidden with D.O.P.E.\'s tyre model off.' },
+      help: 'Lit while traction control is switched off; flashes while it acts. Hidden with D.O.P.E.\'s tire model off.' },
     { key: 'hillHold', label: 'Hill hold armed', optional: true,
       help: 'Lit while hill hold is armed or holding (H arms and disarms it).' },
     { key: 'hillHoldOff', label: 'Hill hold off', optional: true,
       help: 'Lit while hill hold is not armed.' },
     { key: 'launch', label: 'Launch control', flashes: true, optional: true,
-      help: 'Lit while launch control is armed (O switches it); flashes while the car launches. Hidden with D.O.P.E.\'s tyre model off.' },
+      help: 'Lit while launch control is armed (O switches it); flashes while the car launches. Hidden with D.O.P.E.\'s tire model off.' },
     { key: 'headlights', label: 'Headlights on', help: 'Lit while the headlights are on, low or high beams.' },
     { key: 'highBeam', label: 'High beams', help: 'Lit while the high beams are on.' },
     { key: 'fuelLow', label: 'Low fuel', flashes: true, optional: true,
-      help: 'Lit under 15% of the tank; flashes when nearly empty. Hidden with D.O.P.E.\'s fuel off. Not sent by D.O.P.E. yet: the light stays hidden.', notYet: true },
+      help: 'Lit under 12% of the tank (D.O.P.E.\'s own fuel) or at a fuel mod\'s own low warning (CHOOH2); flashes when dry. D.O.P.E. 0.5.151 or later.' },
     { key: 'battery', label: 'Battery', help: 'Lit with the power on and the engine off, as a real car\'s battery light.' },
     { key: 'power', label: 'Power on', help: 'Lit while the car has power.' },
     { key: 'engine', label: 'Engine running', help: 'Lit while the engine runs.' },
@@ -56,14 +78,14 @@
     { key: 'hood', label: 'Hood open', optional: true, help: 'Lit while the hood is open. Hidden on bikes.' },
     { key: 'trunk', label: 'Trunk open', optional: true, help: 'Lit while the trunk is open. Hidden on bikes.' },
     { key: 'parkingBrake', label: 'Parking brake', help: 'Lit while D.O.P.E.\'s parking brake is set (its key, at a stop).' },
-    { key: 'tyrePressure', label: 'Tyre pressure low', optional: true,
-      help: 'Lit while any tyre has lost 10% or more of the pressure set for it, a burst tyre too. Hidden on bikes. D.O.P.E. 0.5.25 or later (10% from 0.5.28).' },
+    { key: 'tyrePressure', label: 'Tire pressure low', optional: true,
+      help: 'Lit while any tire has lost 10% or more of the pressure set for it, a burst tire too. Hidden on bikes. D.O.P.E. 0.5.25 or later (10% from 0.5.28).' },
     { key: 'fogLights', label: 'Fog / utility lights', optional: true,
       help: 'Lit while the car\'s utility lights are on (D.O.P.E.\'s utility lights key). Hidden on cars without them.' },
     { key: 'knock', label: 'Knock (fuel grade too low)', optional: true,
-      help: 'Lit while the engine knocks on too low a fuel grade and so has less power. Hidden with the fuel grades off. Not sent by D.O.P.E. yet: the light stays hidden.', notYet: true },
-    { key: 'checkEngine', label: 'Check engine', flashes: true, notYet: true,
-      help: 'Lit while the engine\'s health is under 80% and it has less power; flashes in limp mode, under 15%. Not sent by D.O.P.E. yet: the light stays hidden.' },
+      help: 'Lit while the engine knocks on too low a fuel grade and so has less power (a heavy vehicle: on anything but gasoline). Hidden with a fuel mod installed. D.O.P.E. 0.5.176 or later.' },
+    { key: 'checkEngine', label: 'Check engine', flashes: true, optional: true,
+      help: 'Lit while a car has gasoline in its tank and runs rough; flashes once the engine has seized (call the car in to repair it). Hidden with a fuel mod installed. D.O.P.E. 0.5.176 or later.' },
   ];
   const ctLamp = (key) => CT_LAMPS.find((l) => l.key === key) || null;
 
@@ -104,7 +126,7 @@
     { key: 'serviceRequired', label: 'Service required', atlas: 'oitenk\\car_tuning\\service_required.inkatlas', part: 'service_required', color: '#ff9e14', preview: 'icons/service_required.png' },
     { key: 'speedLimiter', label: 'Speed limiter', atlas: 'oitenk\\car_tuning\\speed_limiter.inkatlas', part: 'speed_limiter', color: '#45ff6e', preview: 'icons/speed_limiter.png' },
     { key: 'tempWarning', label: 'Temperature warning', atlas: 'oitenk\\car_tuning\\temp_warning.inkatlas', part: 'temp_warning', color: '#ff3d3d', preview: 'icons/temp_warning.png' },
-    { key: 'tirePressureLow', label: 'Tyre pressure low', atlas: 'oitenk\\car_tuning\\tire_pressure_low.inkatlas', part: 'tire_pressure_low', color: '#ff9e14', preview: 'icons/tire_pressure_low.png', lamp: 'tyrePressure' },
+    { key: 'tirePressureLow', label: 'Tire pressure low', atlas: 'oitenk\\car_tuning\\tire_pressure_low.inkatlas', part: 'tire_pressure_low', color: '#ff9e14', preview: 'icons/tire_pressure_low.png', lamp: 'tyrePressure' },
     { key: 'trunkOpen', label: 'Trunk open', atlas: 'oitenk\\car_tuning\\trunk_open.inkatlas', part: 'trunk_open', color: '#ff3d3d', preview: 'icons/trunk_open.png', lamp: 'trunk' },
     { key: 'washerFluidLow', label: 'Washer fluid low', atlas: 'oitenk\\car_tuning\\washer_fluid_low.inkatlas', part: 'washer_fluid_low', color: '#ff9e14', preview: 'icons/washer_fluid_low.png' },
   ];
@@ -279,19 +301,44 @@
   // ---- the info screen (D.O.P.E. 0.5.18): parts on pages (0 always shown), toggles that a key switches, on/off readouts
   // D.O.P.E. 0.5.22: launchRpm is not switched; Enter opens it, the select keys raise and lower it, Enter closes it
   const TOGGLE_ACTIONS = [['traction', 'Traction control'], ['hillHold', 'Hill hold'], ['launch', 'Launch control'],
-    ['launchRpm', 'Launch rpm (set with up and down)'], ['tyreUnit', 'Tyre pressure unit']];
+    ['launchRpm', 'Launch rpm (set with up and down)'], ['tyreUnit', 'Tire pressure unit']];
   const SWITCH_ACTIONS = TOGGLE_ACTIONS.filter(([k]) => k !== 'launchRpm' && k !== 'tyreUnit');
   // D.O.P.E. 0.5.25: tyre pressures (psi in the preview state), shown in the dashboard's unit
-  const TYRE_CONTENTS = { tyreFL: 0, tyreFR: 1, tyreRL: 2, tyreRR: 3 };
+  // D.O.P.E. 0.5.89: a six-wheeler's middle pair as 4 (left) and 5 (right); a four-wheeler has none, so they show --
+  const TYRE_CONTENTS = { tyreFL: 0, tyreFR: 1, tyreRL: 2, tyreRR: 3, tyreML: 4, tyreMR: 5 };
   const TYRE_UNITS = ['auto', 'psi', 'bar', 'kPa'];
   function tyreUnitShown(state, metric) {
     const u = Math.max(0, Math.min(3, Math.round(num(state.tyreUnit, 0))));
     return u === 0 ? (metric ? 2 : 1) : u;
   }
+  // The tyres the car has: the four, and the middle pair on a six-wheeler.
+  function tyreFitted(state, i) {
+    return i < 4 || !!state.sixWheeler;
+  }
+  function tyreIndexes(state) {
+    return state.sixWheeler ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3];
+  }
   const TYRE_WARN_LOSS = 0.10, TYRE_ALARM_LOSS = 0.35, TYRE_WARN_COLOR = '#ffcc00', TYRE_ALARM_COLOR = '#ff2a2a';
   function tyreLevel(state, i) {
+    if (!tyreFitted(state, i)) return 0;
     const loss = num((state.tyreLoss || [])[i], 0);
     return loss >= TYRE_ALARM_LOSS - 1e-4 ? 2 : (loss >= TYRE_WARN_LOSS - 1e-4 ? 1 : 0);
+  }
+  // ---- the tire group (D.O.P.E. 0.5.89): one box that lays itself out for the car's tyres. Its box is split into two
+  // equal columns (left tyres, right tyres) and a row for each axle: fronts, the middle pair on a six-wheeler, rears.
+  // Each cell is drawn as a tyre pressure text of that box would be (the group's align, centred up and down), so this
+  // gives the cells as those texts, as the game lays them out.
+  const TYRE_GROUP_ROWS = [['tyreFL', 'tyreFR'], ['tyreML', 'tyreMR'], ['tyreRL', 'tyreRR']];
+  function tyreCells(el, state) {
+    const rows = state.sixWheeler ? TYRE_GROUP_ROWS : [TYRE_GROUP_ROWS[0], TYRE_GROUP_ROWS[2]];
+    const x = num(el.x), y = num(el.y), cw = num(el.w, 80) / 2, ch = num(el.h, 40) / rows.length;
+    const cells = [];
+    rows.forEach((pair, row) => pair.forEach((content, col) => {
+      const cell = Object.assign({}, el, { type: 'text', content: content, x: x + col * cw, y: y + row * ch, w: cw, h: ch });
+      delete cell.action; delete cell.light; delete cell.overflow; // a group is not a toggle, a light or a scrolling text
+      cells.push(cell);
+    }));
+    return cells;
   }
   function tyreText(psi, unit) {
     if (psi === null || psi === undefined || psi < 0) return '--';
@@ -388,7 +435,10 @@
     const metric = state.metric ?? design.units !== 'mph';
     if (STATE_CONTENTS[el.content]) return onOffWord(el, (state.toggles || {})[STATE_CONTENTS[el.content]]);
     if (el.content === 'launchRpm') return launchRpmText(design, el, state);
-    if (el.content in TYRE_CONTENTS) return tyreText((state.tyres || [])[TYRE_CONTENTS[el.content]], tyreUnitShown(state, metric));
+    if (el.content in TYRE_CONTENTS) {
+      const i = TYRE_CONTENTS[el.content];
+      return tyreText(tyreFitted(state, i) ? (state.tyres || [])[i] : null, tyreUnitShown(state, metric));
+    }
     if (el.content === 'tyreUnit') {
       const name = TYRE_UNITS[tyreUnitShown(state, metric)];
       return Math.round(num(state.tyreUnit, 0)) === 0 && isSelected(design, el, state) ? name + ' auto' : name;
@@ -405,11 +455,27 @@
       case 'rpm1000': return (num(state.rpm) / 1000).toFixed(1);
       case 'gear': return gearText(design, state.gear);
       case 'fuelPct': return Math.round(clamp01(num(state.fuel, 1)) * 100) + '%';
+      // D.O.P.E. 0.5.165: its own fuel's readouts (the preview: a 55 L tank, 12 L/100 km on average, more with the revs)
+      case 'fuelLeft': { const l = clamp01(num(state.fuel, 1)) * 55; return (metric ? l : l / 3.78541).toFixed(1); }
+      case 'fuelUnit': return metric ? 'L' : 'gal';
+      case 'fuelRange': { const km = clamp01(num(state.fuel, 1)) * 55 / 12 * 100; return String(Math.floor(metric ? km : km / 1.609344)); }
+      case 'fuelEconomy': {
+        if (Math.abs(num(state.speedMps)) < 2) return '--';
+        const e = 7 + num(state.rpm) / 500;
+        return metric ? e.toFixed(1) : String(Math.round(235.215 / e));
+      }
+      case 'fuelEconomyUnit': return metric ? 'L/100km' : 'mpg';
+      // D.O.P.E. 0.5.279: 0-60 mph (0-100 km/h in km/h), the run under way or the last one, and the car's best (the preview: made-up times)
+      case 'launchTime': return metric ? '4.35' : '4.12';
+      case 'launchBest': return 'BEST ' + (metric ? '4.20' : '3.98') + ' LC';
       case 'units': return metric ? (el.textMetric || 'km/h') : (el.textImperial || 'mph');
       case 'odometer': return distanceText(state.odometerKm, metric, false);
       case 'trip': return distanceText(state.tripKm, metric, true);
       case 'distUnits': return metric ? 'km' : 'mi';
       case 'driveMode': return modeWord(el, state.driveMode);
+      // D.O.P.E. 0.5.136: MT with a manual gearbox mod's manual driving, AT otherwise; 0.5.150: SQ, SQC or H for the shift mode
+      // a mod sends through D.O.P.E.'s API
+      case 'transmission': return ['AT', 'AT', 'MT', 'SQ', 'SQC', 'H'][Math.round(num(state.transmission, 1))] || 'AT';
       case 'carName': return 'Quadra Type-66';
       case 'carRecord': return 'Vehicle.v_sport2_quadra_type66_player';
       default: return el.text || '';
@@ -439,9 +505,13 @@
     if (el.type === 'text' && el.content === 'driveMode') {
       return modeColorOf(el, Math.max(0, Math.min(2, Math.round(num(state.driveMode, 0)))));
     }
+    // D.O.P.E. 0.5.136: MT / AT grayed out in the design's unlit colour without a manual gearbox mod
+    if (el.type === 'text' && el.content === 'transmission' && Math.round(num(state.transmission, 1)) === 0) {
+      return (design && design.offColor) || '#4d545c';
+    }
     // D.O.P.E. 0.5.29: a part lit by the tyre pressure light takes the worst tyre's warning or alarm colour
     if (el.light && el.light.when === 'ct' && el.light.lamp === 'tyrePressure') {
-      const worst = Math.max(0, ...[0, 1, 2, 3].map((i) => tyreLevel(state, i)));
+      const worst = Math.max(0, ...tyreIndexes(state).map((i) => tyreLevel(state, i)));
       if (worst === 2) return el.colorAlarm || TYRE_ALARM_COLOR;
       if (worst === 1) return el.colorWarn || TYRE_WARN_COLOR;
     }
@@ -698,9 +768,58 @@
 
   // ---------------------------------------------------------------- checks
 
+  // ---- the speedometer from the car (D.O.P.E. 0.5.102): with speedFromCar the full-scale speed is the car's top speed as the
+  // speedometer shows it, a tenth over, rounded up to a whole step, with no more number steps than the design has. Arcs with
+  // speedMarks follow the speed numbers: that many marks to each number's share, on the numbers or between them. The game does the
+  // same in Dashboards.reds (SpeedScale, BuildSegments); here the test drive's car top speed stands in for the car.
+  const SPEED_STEPS = [10, 20, 30, 40, 50, 60, 80, 100, 150, 200];
+  function designIntervals(design) {
+    const max = Math.max(1, num(design.speedMax, 260));
+    const nums = (design.elements || []).find((e) => e.type === 'numbers' && e.source === 'speed');
+    return nums ? Math.max(1, Math.round(max / Math.max(0.1, num(nums.step, 20)))) : 8;
+  }
+  function carSpeedScale(design, topShown) {
+    const shown = num(topShown) * 1.1;
+    if (!(shown > 0)) return null;
+    const most = designIntervals(design);
+    let step = SPEED_STEPS[SPEED_STEPS.length - 1];
+    for (const s of SPEED_STEPS) {
+      if (Math.max(1, Math.ceil(shown / s - 0.0001)) <= most) { step = s; break; }
+    }
+    const intervals = Math.max(2, Math.ceil(shown / step - 0.0001));
+    return { max: step * intervals, step: step, intervals: intervals };
+  }
+  function speedMarksArc(el, intervals) {
+    const n0 = Math.max(1, Math.round(num(el.segments, 1)));
+    const r = num(el.r, 100), start = num(el.start, 135), sweep = num(el.sweep, 270);
+    const pitch0 = sweep / n0;
+    const width = Math.max(0.5, Math.abs(pitch0) * DEG * r - num(el.gap, 0));
+    const between = el.speedMarksAt === 'between';
+    const dialStart = between ? start : start + pitch0 / 2, dialSweep = between ? sweep : sweep - pitch0;
+    const shares = Math.max(1, intervals * Math.round(num(el.speedMarks, 0)));
+    const pitch = dialSweep / shares;
+    const n = between ? shares : shares + 1;
+    return Object.assign({}, el, { segments: n, start: between ? dialStart : dialStart - pitch / 2, sweep: pitch * n,
+      gap: Math.max(0, Math.abs(pitch) * DEG * r - width) });
+  }
+  // The design as the game draws it for a car whose top speed shows as topShown (none: as designed).
+  function speedView(design, topShown) {
+    if (!design.speedFromCar) return design;
+    const scale = carSpeedScale(design, topShown);
+    if (!scale) return design;
+    return Object.assign({}, design, { speedMax: scale.max, elements: (design.elements || []).map((e) => {
+      if (e.type === 'numbers' && e.source === 'speed') return Object.assign({}, e, { step: scale.step });
+      if (e.type === 'arc' && num(e.speedMarks, 0) > 0) return speedMarksArc(e, scale.intervals);
+      return e;
+    }) });
+  }
+
   function check(design) {
     const problems = [];
     const els = design.elements || [];
+    if (design.speedFromCar || els.some((e) => e.type === 'arc' && num(e.speedMarks, 0) > 0)) {
+      problems.push('The speed scale from each car and marks that follow the speed numbers work with "Save to D.O.P.E." and D.O.P.E. 0.5.102 or later. The redscript export keeps the full-scale speed and the marks as designed.');
+    }
     const roles = paletteOf(design);
     const roleNames = roles.map((r) => String(r.name || '').trim());
     roles.forEach((r, i) => {
@@ -767,13 +886,16 @@
       if (el.type === 'text' && el.content === 'driveMode' && design.hook !== 'carTuning' && design.hook !== 'none') {
         problems.push(label + ' shows the drive mode, but only D.O.P.E. (or your own code, with SetDriveMode) sends one, so it stays on its Comfort words.');
       }
+      if (el.type === 'tyres') {
+        problems.push(label + ' is a tire group, which only D.O.P.E.\'s dashboard files draw ("Save to D.O.P.E.", D.O.P.E. 0.5.89 or later). The redscript export leaves it out.');
+      }
       if (el.type === 'text' && el.locKey && !/^[A-Za-z0-9_.\-]+$/.test(el.locKey)) {
         problems.push(label + ' has a localization key with spaces or symbols.');
       }
     });
-    const infoContents = ['radioStation', 'radioSong', 'radioArtist', 'radioTitle', 'clock', 'tractionState', 'hillHoldState', 'launchState', 'launchRpm', 'tyreFL', 'tyreFR', 'tyreRL', 'tyreRR', 'tyreUnit', 'date'];
+    const infoContents = ['transmission', 'radioStation', 'radioSong', 'radioArtist', 'radioTitle', 'clock', 'tractionState', 'hillHoldState', 'launchState', 'launchRpm', 'tyreFL', 'tyreFR', 'tyreRL', 'tyreRR', 'tyreML', 'tyreMR', 'tyreUnit', 'date', 'fuelLeft', 'fuelUnit', 'fuelRange', 'fuelEconomy', 'fuelEconomyUnit', 'launchTime', 'launchBest'];
     if (els.some((e) => num(e.page, 0) > 0 || e.action || (e.type === 'text' && infoContents.includes(e.content)))) {
-      problems.push('The info screen (pages, toggles, the radio, the clock and the on / off readouts) works with "Save to D.O.P.E." and D.O.P.E. 0.5.18 or later. '
+      problems.push('The info screen (pages, toggles, the radio, the clock, MT / AT and the on / off readouts) works with "Save to D.O.P.E." and D.O.P.E. 0.5.18 or later. '
         + 'The redscript export shows every page at once, the toggles do nothing and those readouts stay empty.');
     }
     if (design.hook === 'carTuning' && ident(design.module || '', '') === 'CarTuning') {
@@ -790,7 +912,8 @@
     const mod = design.module ? ident(design.module, '') : '';
     const sysName = (mod ? mod + '.' : '') + C + 'System';
     const W = Math.max(1, num(design.width, 640)), H = Math.max(1, num(design.height, 320));
-    const els = (design.elements || []).filter((e) => e && e.type);
+    // the tire group is drawn by D.O.P.E.'s dashboard files only (0.5.89 or later); this script leaves it out
+    const els = (design.elements || []).filter((e) => e && e.type && e.type !== 'tyres');
     const anchor = ANCHORS[design.anchor] ? design.anchor : 'BottomCenter';
     const [ax, ay] = ANCHORS[anchor];
     const metricDefault = design.units !== 'mph';
@@ -1813,8 +1936,8 @@
             * clamp01(num(el.staticFraction, 0))) + ');');
         }
       } else if (el.type === 'text') {
-        const font = FONTS[el.font] ? el.font : 'raj';
-        const style = FONTS[font].styles.includes(el.style) ? el.style : 'Regular';
+        const font = fontKeyOf(el);
+        const style = fontStyleOf(el);
         const align = el.align === 'left' ? 0 : el.align === 'right' ? 2 : 1;
         let value;
         if (!el.content || el.content === 'static') {
@@ -1827,8 +1950,8 @@
           + align + ', ' + col(el.color) + ', ' + op + ')';
         out('    ' + (l ? 'this.' + l.field + ' = ' : '') + call + ';');
       } else if (el.type === 'numbers') {
-        const font = FONTS[el.font] ? el.font : 'raj';
-        const style = FONTS[font].styles.includes(el.style) ? el.style : 'Regular';
+        const font = fontKeyOf(el);
+        const style = fontStyleOf(el);
         const box = dialBox(el);
         out('    numbers = new ' + C + 'Numbers();');
         out('    numbers.m_group = this.Group(root);');
@@ -2427,11 +2550,11 @@
   }
 
   return {
-    FONTS, ANCHORS, MPS_TO_KMH, MPS_TO_MPH, CT_LAMPS, CT_ICONS, ctLamp, ctIconFor, lampOf, lightBlinks,
-    arcSegments, barSegments, lineRect, boxRect, segmentsFor,
+    FONTS, FONT_WEIGHTS, fontKeyOf, fontStyleOf, ANCHORS, MPS_TO_KMH, MPS_TO_MPH, CT_LAMPS, CT_ICONS, ctLamp, ctIconFor, lampOf, lightBlinks,
+    arcSegments, barSegments, lineRect, boxRect, segmentsFor, carSpeedScale, speedView, designIntervals,
     DIAL_MAX, dialNumbers, dialValues, dialPlace, dialTurn, dialBox, dialLabels, dialStep, dialCount,
     displaySpeed, rpmMax, sourceFraction, inRange, hasRange, textValue, gearText, lightOn, litCount, redFromIndex,
-    DATE_FORMATS, dateText, TOGGLE_ACTIONS, SWITCH_ACTIONS, STATE_CONTENTS, TYRE_CONTENTS, TYRE_UNITS, TYRE_WARN_COLOR, TYRE_ALARM_COLOR, tyreLevel, pageCount, shownPage, onShownPage, shownToggles, isSelected, songPart, scrollWindow,
+    DATE_FORMATS, dateText, TOGGLE_ACTIONS, SWITCH_ACTIONS, STATE_CONTENTS, TYRE_CONTENTS, TYRE_UNITS, TYRE_WARN_COLOR, TYRE_ALARM_COLOR, tyreLevel, tyreFitted, tyreIndexes, tyreCells, pageCount, shownPage, onShownPage, shownToggles, isSelected, songPart, scrollWindow,
     lightOffLook, unlitColorOf, baseColorOf, isRole, paletteOf, roleOf, resolveColor, resolveEl, roleId, COLOR_KEYS, MAX_ROLES,
     CAR_CLASSES, VANILLA_CARS, carList, carMakers, carsOnly,
     generate, check, fileNameFor, folderFor, installFolderFor, dashboardFile, dashboardFileName, pascal, ident, rgb,

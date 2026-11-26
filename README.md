@@ -11,7 +11,8 @@ To use it offline, download this repository (**Code → Download ZIP**), unzip i
 - Your current design is kept in the browser between visits.
 - **Save** puts a design in **My designs**, also in this browser.
 - **Export design file** and **Import design file** (under My designs) move designs between browsers or to other people.
-- **Example** loads a finished cluster to look at; **New** starts an empty one.
+- **Templates** opens ready-made dashboards to start from (Neon Twin, Night City OS, Muscle, Utility, Digital Sweep
+  and Clean Analog), each in a different game font, with the info screen pages; **New** starts an empty one.
 
 ### Parts
 
@@ -21,7 +22,7 @@ To use it offline, download this repository (**Code → Download ZIP**), unzip i
 | Arc, Bar | A run of segments that fills with a reading, with a red zone. An arc can cover only part of its reading, such as a shift light ring over the top of the revs. |
 | Needle | Turns with a reading. |
 | Numbers | Numbers around a dial: speed up to the full-scale speed, RPM in thousands (laid out again for each car's own redline), or your own labels such as E, 1/2, F. Upright, or turned along the arc. **Line up with** copies a needle's or an arc's centre and angles. |
-| Text | A label, or a live readout: speed, RPM, gear, fuel percent, km/h or mph, odometer, trip, drive mode, the car's name or record name. |
+| Text | A label, or a live readout: speed, RPM, gear, fuel percent, km/h or mph, odometer, trip, drive mode, the car's name or record name. Seven of the game's own fonts: Rajdhani, Digital readout, Orbitron, Blender (the game's menus), Industry, Arame and Arial (the last five need D.O.P.E. 0.5.96 or later with Save to D.O.P.E.). |
 | Icon | A picture from an `.inkatlas`. |
 
 Any part can act as a light: it lights up on a D.O.P.E. light, a flag your own mod sets, RPM or speed above a value, or fuel below one, and then shows, hides, changes colour, blinks or fades. Lights that are off can stay in place in a dark "unlit" colour, as on a real dashboard, or disappear.
@@ -61,7 +62,9 @@ Each export is a mod of its own. Give each dashboard its own class name: two exp
 - The dashboard icons (the pictures in `icons/`, and the icon sheets in D.O.P.E.'s archive they stand for) were drawn by
   [fauxboxart.co.official](https://www.instagram.com/fauxboxart.co.official/) on Instagram; the hill hold light is the author's own.
 - [JSZip](https://stuk.github.io/jszip/) (MIT) by Stuart Knightley and contributors makes the .zip; the page loads it from cdnjs.
-- The editor's fonts come from Google Fonts: Rajdhani, Barlow, Barlow Condensed, JetBrains Mono and Share Tech Mono (SIL Open Font License). Exported dashboards use the game's own fonts.
+- The editor's fonts come from Google Fonts: Rajdhani, Orbitron, Barlow, Barlow Condensed, Barlow Semi Condensed, Saira, Oxanium,
+  JetBrains Mono and Share Tech Mono (SIL Open Font License). Exported dashboards use the game's own fonts; Barlow Semi Condensed, Saira
+  and Oxanium stand in for the game's Blender, Industry and Arame in the editor, so the game's letters differ a little.
 
 Built it with Claude (the AI).
 

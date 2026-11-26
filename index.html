@@ -4,7 +4,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow+Semi+Condensed:ital,wght@0,400;0,700;1,400;1,700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Orbitron:wght@400;500;700;900&family=Oxanium:wght@400;700&family=Rajdhani:wght@400;500;600;700&family=Saira:wght@600&family=Share+Tech+Mono&display=swap">
 <style>
 /* Layout: an instrument bench. Tools on the left rail, the dashboard on a dark stage in the middle,
    the inspector on the right; test drive controls and layers/code below the stage. */
@@ -252,6 +252,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .top-actions { margin-left: 0; }
   .stage-scroll { max-height: none; }
 }
+.sheet.wide { max-width: 980px; width: calc(100% - 32px); }
+.tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; max-height: 70vh; overflow: auto; }
+.tpl { display: grid; gap: 6px; text-align: left; border: 1px solid var(--line); border-radius: var(--radius); padding: 8px;
+  background: var(--raised); cursor: pointer; color: inherit; }
+.tpl:hover, .tpl:focus-visible { border-color: var(--accent); }
+.tpl svg { width: 100%; height: auto; display: block; border-radius: 4px; background: #06080a; }
+.tpl .nm { font-family: var(--font-head); font-weight: 600; font-size: 15px; letter-spacing: .04em; text-transform: uppercase; }
+.tpl .meta { font-size: 12px; color: var(--muted); line-height: 1.35; }
 @media (prefers-reduced-motion: reduce) {
   .flash, .blink { animation: none !important; }
 }
@@ -270,7 +278,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
       <button class="btn ghost" id="undoBtn" title="Undo (Ctrl+Z)">Undo</button>
       <button class="btn ghost" id="redoBtn" title="Redo (Ctrl+Shift+Z)">Redo</button>
       <button class="btn" id="newBtn">New</button>
-      <button class="btn" id="exampleBtn">Example</button>
+      <button class="btn" id="exampleBtn" title="Ready-made dashboards to start from">Templates</button>
       <button class="btn" id="designsBtn">My designs</button>
       <button class="btn" id="saveBtn">Save</button>
       <button class="btn primary" id="saveGameBtn" hidden title="Writes the dashboard as a file into D.O.P.E.'s dashboards folder">Save to D.O.P.E.</button>
@@ -304,7 +312,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     <div class="stage-scroll" id="stageScroll">
       <svg id="stage" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Dashboard canvas"></svg>
       <div class="stage-hint" id="stageHint"></div>
-      <div class="example-chip" id="exampleChip" hidden>Example design</div>
+      <div class="example-chip" id="exampleChip" hidden>Template: Neon Twin</div>
     </div>
   </main>
 
@@ -348,10 +356,28 @@ button, input, select, textarea { font: inherit; color: inherit; }
   </div>
 </div>
 
+<div class="overlay" id="templatesSheet" hidden>
+  <div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="templatesTitle">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <h2 id="templatesTitle">Templates</h2>
+      <button class="btn small" id="closeTemplates">Close</button>
+    </div>
+    <p>Ready-made dashboards for D.O.P.E., each in one of the game's fonts. Pick one to start from: it opens as a new
+      design, and Undo brings back what you had.</p>
+    <div class="tpl-grid" id="templateList"></div>
+    <h3 id="examplesTitle" style="margin:18px 0 4px;">D.O.P.E.'s dashboards</h3>
+    <p id="examplesNote">The dashboards that ship with D.O.P.E., as they are today. Open one to look at how it's built or to make
+      your own version of it.</p>
+    <div class="tpl-grid" id="exampleList"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="generator.js"></script>
+<script src="templates.js"></script>
+<script src="examples.js"></script>
 <script>
 (function () {
   'use strict';
@@ -396,6 +422,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
     text: (o) => Object.assign({ type: 'text', name: 'Text', x: 0, y: 0, w: 120, h: 40, content: 'static', text: 'LABEL', locKey: '',
       textMetric: 'km/h', textImperial: 'mph', locKeyMetric: '', locKeyImperial: '', font: 'raj', style: 'Medium', size: 24,
       align: 'center', color: COLORS.light, opacity: 1 }, o),
+    // D.O.P.E. 0.5.89: every tyre's pressure in one box, laid out for 4 or 6 tyres as the car has
+    tyres: (o) => Object.assign({ type: 'tyres', name: 'TIRE PRESSURES', x: 0, y: 0, w: 80, h: 40, font: 'raj', style: 'Medium', size: 18,
+      align: 'center', color: COLORS.light, colorWarn: G.TYRE_WARN_COLOR, colorAlarm: G.TYRE_ALARM_COLOR, opacity: 1 }, o),
     image: (o) => Object.assign({ type: 'image', name: 'Icon', x: 0, y: 0, w: 32, h: 32, rotation: 0, atlas: '', part: '',
       color: '#ffffff', opacity: 1, preview: '' }, o),
     numbers: (o) => Object.assign({ type: 'numbers', name: 'Numbers', cx: 320, cy: 200, r: 90, start: 150, sweep: 240,
@@ -405,48 +434,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
   function part(type, o) { return Object.assign(MAKE[type](o), { id: newId() }); }
 
+  // The example: the first template (templates.js).
   function exampleDesign() {
-    return {
-      version: 1, name: 'Sport cluster (example)', className: 'SportCluster', module: '',
-      width: 640, height: 320, anchor: 'BottomCenter', offsetX: 0, offsetY: -30, scale: 1.6,
-      hook: 'carTuning', hideStock: true, darkWithoutPower: true, powerOff: 'unlit', unlitOpacity: 0.25, offLights: 'unlit',
-      offColor: '#4d545c', units: 'kmh', speedMax: 260,
-      rpmMax: 8000, rpmFromCar: true,
-      gearMap: 'stock',
-      palette: [{ id: 'main', name: 'Main', color: '#e8f1f6' }, { id: 'accent', name: 'Accent', color: '#ffb020' },
-        { id: 'warning', name: 'Warning', color: '#ff2a2a' }, { id: 'dim', name: 'Dim', color: '#8fa3af' }],
-      elements: [
-        part('rect', { name: 'Plate', x: 40, y: 50, w: 560, h: 250, color: '#0b1115', opacity: 0.55 }),
-        part('arc', { name: 'Tach', cx: 320, cy: 200, r: 140, start: 150, sweep: 240, segments: 48, thickness: 16, gap: 2,
-          colorOn: '@main', colorRedOn: '@warning', source: 'rpm', redFrom: 0.84 }),
-        part('arc', { name: 'Tick marks', cx: 320, cy: 200, r: 117, start: 135, sweep: 270, segments: 9, thickness: 3, gap: 56,
-          colorOn: '#56656f', colorOff: '#56656f', colorRedOn: '#56656f', colorRedOff: '#56656f', source: 'static' }),
-        part('numbers', { name: 'Tach numbers', cx: 320, cy: 200, r: 98, start: 150, sweep: 240, source: 'rpm', step: 1, size: 15,
-          color: '@main', colorRed: '@warning', redFrom: 0.84 }),
-        part('text', { name: 'Speed', x: 240, y: 132, w: 160, h: 70, content: 'speed', font: 'digital', style: 'Regular', size: 64, color: '@main' }),
-        part('text', { name: 'Speed units', x: 270, y: 200, w: 100, h: 22, content: 'units', size: 18, color: '@dim' }),
-        part('text', { name: 'Gear label', x: 500, y: 214, w: 60, h: 18, text: 'GEAR', size: 13, color: '@dim' }),
-        part('text', { name: 'Gear', x: 500, y: 230, w: 60, h: 56, content: 'gear', style: 'Bold', size: 44, color: '@main' }),
-        part('text', { name: 'Fuel label', x: 64, y: 246, w: 60, h: 18, text: 'FUEL', size: 13, align: 'left', color: '@dim' }),
-        part('text', { name: 'Fuel percent', x: 164, y: 246, w: 60, h: 18, content: 'fuelPct', size: 13, align: 'right', color: '@dim' }),
-        part('bar', { name: 'Fuel gauge', x: 64, y: 268, w: 160, h: 10, segments: 10, gap: 3, colorOn: COLORS.green,
-          colorOff: COLORS.greenDim, source: 'fuel' }),
-        part('rect', { name: 'Shift light', x: 280, y: 34, w: 80, h: 8, color: '#2a0d0d',
-          light: { when: 'rpmAbove', threshold: 0.92, effect: 'color', onColor: '@warning', period: 0.6, flag: '' } }),
-        part('text', { name: 'TC light', x: 70, y: 118, w: 46, h: 30, text: 'TC', style: 'Bold', size: 22, color: '@accent',
-          light: { when: 'ct', lamp: 'traction', effect: 'show', period: 0.5, threshold: 0.9, onColor: '#ff2a2a', rate: 4 } }),
-        part('text', { name: 'Low fuel light', x: 64, y: 150, w: 70, h: 24, text: 'LOW FUEL', style: 'Semi-Bold', size: 15,
-          color: '@accent', align: 'left',
-          light: { when: 'ct', lamp: 'fuelLow', threshold: 0.15, effect: 'show', period: 0.6, flag: '', onColor: '#ff2a2a', rate: 4 } }),
-      ],
-    };
+    const t = window.RedlineTemplates && window.RedlineTemplates.LIST[0];
+    return t ? t.build() : blankDesign();
   }
 
   function blankDesign() {
     return { version: 1, name: 'New dashboard', className: 'MyDash', module: '', width: 640, height: 320,
       anchor: 'BottomCenter', offsetX: 0, offsetY: -30, scale: 1.6, hook: 'carTuning', hideStock: true, darkWithoutPower: true,
       powerOff: 'unlit', unlitOpacity: 0.25, offLights: 'unlit', offColor: '#4d545c', units: 'kmh',
-      speedMax: 260, rpmMax: 8000, rpmFromCar: true, gearMap: 'stock',
+      speedMax: 260, speedFromCar: true, rpmMax: 8000, rpmFromCar: true, gearMap: 'stock',
       palette: [{ id: 'main', name: 'Main', color: '#e8f1f6' }, { id: 'accent', name: 'Accent', color: '#ffb020' },
       { id: 'warning', name: 'Warning', color: '#ff2a2a' }, { id: 'dim', name: 'Dim', color: '#8fa3af' }], elements: [] };
   }
@@ -458,9 +456,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
     tool: 'select',
     zoom: 'fit',
     grid: 10, snap: true, showGrid: true, ghosts: true,
-    sim: { speed: 79, rpm: 4300, gear: 3, fuel: 0.58, metric: null, flags: {}, values: {}, lamps: { power: 1, engine: 1 },
-      odometerKm: 77612.4, tripKm: 19.8, driveMode: 1,
-      page: 1, selected: 0, toggles: { traction: true, hillHold: false, launch: true }, launchRpm: 8000, editing: false, tyres: [32, 32, 32, 32], tyreLoss: [0, 0, 0, 0], tyreUnit: 0, date: { year: 2077, month: 4, day: 10, weekday: 5 },
+    sim: { carTop: 0, speed: 79, rpm: 4300, gear: 3, fuel: 0.58, metric: null, flags: {}, values: {}, lamps: { power: 1, engine: 1 },
+      odometerKm: 77612.4, tripKm: 19.8, driveMode: 1, transmission: 1,
+      page: 1, selected: 0, toggles: { traction: true, hillHold: false, launch: true }, launchRpm: 8000, editing: false, tyres: [32, 32, 32, 32, 32, 32], tyreLoss: [0, 0, 0, 0, 0, 0], sixWheeler: false, leakTyre: 2, tyreUnit: 0, date: { year: 2077, month: 4, day: 10, weekday: 5 },
       radioOn: true, radioStation: 'Night City Radio', radioSong: 'Artist Name - A Rather Long Song Title', clockMinutes: 19 * 60 + 5 },
     tab: 'layers',
     isExample: false,
@@ -578,13 +576,27 @@ button, input, select, textarea { font: inherit; color: inherit; }
   }
 
   // ------------------------------------------------------------ live state
+  // The tyres the test drive's leak button can let down, front to rear (the middle pair on a six-wheeler only).
+  const TYRE_PICKS = [[0, 'Front left'], [1, 'Front right'], [4, 'Middle left'], [5, 'Middle right'], [2, 'Rear left'], [3, 'Rear right']];
+  // The test drive's six tyres (FL, FR, RL, RR, then the middle pair, ML and MR): a state from before 0.1.22 kept four,
+  // so the missing ones are filled at the set pressure, nothing lost.
+  function simTyres() {
+    const s = state.sim;
+    if (!Array.isArray(s.tyres)) s.tyres = [];
+    if (!Array.isArray(s.tyreLoss)) s.tyreLoss = [];
+    for (let i = 0; i < 6; i++) {
+      if (!Number.isFinite(Number(s.tyres[i]))) s.tyres[i] = 32;
+      if (!Number.isFinite(Number(s.tyreLoss[i]))) s.tyreLoss[i] = 0;
+    }
+    return s.tyres;
+  }
   function simState() {
     const d = state.design, s = state.sim;
     const metric = s.metric === null ? d.units !== 'mph' : s.metric;
     const mps = s.speed / (metric ? G.MPS_TO_KMH : G.MPS_TO_MPH);
     return { speedMps: mps, rpm: s.rpm, rpmMax: d.rpmMax, gear: s.gear, fuel: s.fuel, metric: metric,
-      flags: s.flags, values: s.values, lamps: s.lamps, odometerKm: s.odometerKm, tripKm: s.tripKm, driveMode: s.driveMode,
-      page: shownPageNow(), selected: s.selected, toggles: s.toggles, launchRpm: s.launchRpm, editing: s.editing, tyres: s.tyres.map((p, i) => (s.tyreLoss[i] >= 1 ? 0 : p * (1 - s.tyreLoss[i]))), tyreLoss: s.tyreLoss, tyreUnit: s.tyreUnit, date: s.date, radioOn: s.radioOn, radioStation: s.radioStation,
+      flags: s.flags, values: s.values, lamps: s.lamps, odometerKm: s.odometerKm, tripKm: s.tripKm, driveMode: s.driveMode, transmission: s.transmission,
+      page: shownPageNow(), selected: s.selected, toggles: s.toggles, launchRpm: s.launchRpm, editing: s.editing, tyres: simTyres().map((p, i) => (s.tyreLoss[i] >= 1 ? 0 : p * (1 - s.tyreLoss[i]))), tyreLoss: s.tyreLoss, sixWheeler: !!s.sixWheeler, tyreUnit: s.tyreUnit, date: s.date, radioOn: s.radioOn, radioStation: s.radioStation,
       radioSong: s.radioSong, clockMinutes: s.clockMinutes };
   }
 
@@ -631,10 +643,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
     return Math.round(v / state.grid) * state.grid;
   }
 
-  function fontFamily(el) {
-    return el.font === 'digital' ? '"Share Tech Mono", Consolas, monospace' : 'Rajdhani, "Barlow Condensed", sans-serif';
+  // The game's fonts are drawn with web stand-ins (G.FONTS[..].web); the style gives the weight and the slant.
+  function fontFamily(el) { return G.FONTS[G.fontKeyOf(el)].web; }
+  function fontWeightAttrs(el) {
+    const w = G.FONT_WEIGHTS[G.fontStyleOf(el)] || [400];
+    return ' font-weight="' + w[0] + '"' + (w[1] ? ' font-style="italic"' : '');
   }
-  function fontWeight(style) { return { Regular: 400, Medium: 500, 'Semi-Bold': 600, Bold: 700 }[style] || 400; }
 
   function rectSvg(r, fill, extra) {
     return '<rect x="' + r1(r.cx - r.w / 2) + '" y="' + r1(r.cy - r.h / 2) + '" width="' + r1(r.w) + '" height="' + r1(r.h)
@@ -649,7 +663,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   }
 
   function elementSvg(el, live, defs) {
-    const d = state.design;
+    const d = state.view || state.design;
     el = G.resolveEl(d, el);
     let fill = G.baseColorOf(el, live, d);
     let visible = true, flash = false, blink = 0, litFill = null;
@@ -701,11 +715,21 @@ button, input, select, textarea { font: inherit; color: inherit; }
         body = '<rect x="' + r1(el.x) + '" y="' + r1(el.y) + '" width="' + r1(el.w) + '" height="' + r1(el.h)
           + '" fill="transparent"/>'
           + '<text x="' + r1(x) + '" y="' + r1(el.y + el.h / 2) + '" text-anchor="' + anchor + '" dominant-baseline="central"'
-          + ' font-family=\'' + fontFamily(el) + '\' font-weight="' + fontWeight(el.style) + '" font-size="' + n(el.size, 20)
+          + ' font-family=\'' + fontFamily(el) + '\'' + fontWeightAttrs(el) + ' font-size="' + n(el.size, 20)
           + '" fill="' + esc(fill) + '" style="white-space:pre">' + esc(value) + '</text>';
+      } else if (el.type === 'tyres') {
+        // the tire group: a tyre pressure text in each cell, as D.O.P.E. lays them out for the car's 4 or 6 tyres
+        const anchor = el.align === 'left' ? 'start' : el.align === 'right' ? 'end' : 'middle';
+        body = '<rect x="' + r1(el.x) + '" y="' + r1(el.y) + '" width="' + r1(el.w) + '" height="' + r1(el.h) + '" fill="transparent"/>'
+          + G.tyreCells(el, live).map((c) => {
+            const x = c.align === 'left' ? c.x : c.align === 'right' ? c.x + c.w : c.x + c.w / 2;
+            return '<text x="' + r1(x) + '" y="' + r1(c.y + c.h / 2) + '" text-anchor="' + anchor + '" dominant-baseline="central"'
+              + ' font-family=\'' + fontFamily(el) + '\'' + fontWeightAttrs(el) + ' font-size="' + n(el.size, 18)
+              + '" fill="' + esc(G.baseColorOf(c, live, d)) + '" style="white-space:pre">' + esc(G.textValue(d, c, live)) + '</text>';
+          }).join('');
       } else if (el.type === 'numbers') {
         body = G.dialNumbers(d, el, live).map((v) => '<text x="' + r1(v.cx) + '" y="' + r1(v.cy) + '" text-anchor="middle"'
-          + ' dominant-baseline="central" font-family=\'' + fontFamily(el) + '\' font-weight="' + fontWeight(el.style) + '" font-size="'
+          + ' dominant-baseline="central" font-family=\'' + fontFamily(el) + '\'' + fontWeightAttrs(el) + ' font-size="'
           + n(el.size, 16) + '" fill="' + esc(v.red ? el.colorRed : (litFill || el.color)) + '"'
           + (v.deg ? ' transform="rotate(' + r1(v.deg) + ' ' + r1(v.cx) + ' ' + r1(v.cy) + ')"' : '')
           + ' style="white-space:pre">' + esc(v.text) + '</text>').join('');
@@ -788,7 +812,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
   function handlesFor(el) {
     const h = [];
-    if (el.type === 'rect' || el.type === 'image' || el.type === 'text' || el.type === 'bar') {
+    if (el.type === 'rect' || el.type === 'image' || el.type === 'text' || el.type === 'tyres' || el.type === 'bar') {
       h.push(['nw', el.x, el.y], ['ne', el.x + el.w, el.y], ['sw', el.x, el.y + el.h], ['se', el.x + el.w, el.y + el.h]);
     } else if (el.type === 'line') {
       h.push(['p1', el.x1, el.y1], ['p2', el.x2, el.y2]);
@@ -814,7 +838,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
       const b = G.boxRect(el);
       outline = '<rect x="' + (b.cx - b.w / 2) + '" y="' + (b.cy - b.h / 2) + '" width="' + b.w + '" height="' + b.h + '" ' + stroke
         + (b.deg ? ' transform="rotate(' + b.deg + ' ' + b.cx + ' ' + b.cy + ')"' : '') + '/>';
-    } else if (el.type === 'text' || el.type === 'bar') {
+    } else if (el.type === 'text' || el.type === 'tyres' || el.type === 'bar') {
       outline = '<rect x="' + el.x + '" y="' + el.y + '" width="' + el.w + '" height="' + el.h + '" ' + stroke + '/>';
     } else if (el.type === 'line') {
       outline = '<line x1="' + el.x1 + '" y1="' + el.y1 + '" x2="' + el.x2 + '" y2="' + el.y2 + '" ' + stroke + '/>';
@@ -853,7 +877,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
         + '<pattern id="gridMajor" width="' + g * 5 + '" height="' + g * 5 + '" patternUnits="userSpaceOnUse"><rect width="' + g * 5
         + '" height="' + g * 5 + '" fill="url(#gridMinor)"/><path d="M ' + g * 5 + ' 0 L 0 0 0 ' + g * 5
         + '" fill="none" stroke="#1a2228" stroke-width="1"/></pattern>' : '';
-    const els = d.elements.filter((el) => G.onShownPage(d, el, live)).map((el) => elementSvg(el, live, defs)).join('');
+    // the speed scale for the test drive's car top speed, as the game draws it (speedFromCar)
+    state.view = G.speedView(d, state.sim.carTop);
+    const els = state.view.elements.filter((el) => G.onShownPage(d, el, live)).map((el) => elementSvg(el, live, defs)).join('');
+    state.view = null;
     const sel = selEl();
     stage.setAttribute('viewBox', (-PAD) + ' ' + (-PAD) + ' ' + (W + PAD * 2) + ' ' + (H + PAD * 2));
     stage.innerHTML = '<defs>' + grid + defs.join('') + '</defs>'
@@ -867,7 +894,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     const hints = { select: 'Click a part to select it. Drag to move; drag the handles to resize.',
       rect: 'Drag to draw a panel.', line: 'Drag from one end to the other.', arc: 'Drag from the centre outwards.',
       bar: 'Drag to draw a segmented bar.', needle: 'Drag from the pivot to the tip.', text: 'Drag to draw a text box.',
-      image: 'Drag to draw an icon box.', numbers: 'Drag from the centre outwards.' };
+      image: 'Drag to draw an icon box.', tyres: 'Drag to draw a tire group box.', numbers: 'Drag from the centre outwards.' };
     $('#stageHint').textContent = hints[state.tool] || '';
   }
 
@@ -975,7 +1002,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   stage.addEventListener('pointercancel', endDrag);
 
   const TYPE_NAMES = { rect: 'Panel', line: 'Line', arc: 'Arc', bar: 'Bar', needle: 'Needle', text: 'Text', image: 'Icon',
-    numbers: 'Numbers' };
+    numbers: 'Numbers', tyres: 'Tire group' };
 
   function createAt(type, s) {
     const el = part(type, { name: TYPE_NAMES[type] });
@@ -991,7 +1018,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     else if (el.type === 'numbers') { el.r = 90; }
     else if (el.type === 'needle') { el.length = 90; }
     else {
-      const sizes = { rect: [80, 40], bar: [200, 14], text: [120, 40], image: [32, 32] }[el.type];
+      const sizes = { rect: [80, 40], bar: [200, 14], text: [120, 40], tyres: [80, 40], image: [32, 32] }[el.type];
       el.w = sizes[0]; el.h = sizes[1];
     }
   }
@@ -1046,6 +1073,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     ['needle', 'Needle', 'N', '<circle cx="8" cy="16" r="2"/><path d="M9.5 14.5L19 5"/>'],
     ['numbers', 'Numbers', 'D', '<path d="M4 18a8 8 0 1 1 16 0"/><path d="M7 13.5h2M11 9.5v2M15 13.5h2"/>'],
     ['text', 'Text', 'T', '<path d="M5 6h14M12 6v13M9 19h6"/>'],
+    ['tyres', 'Tire group', 'P', '<rect x="5" y="3" width="4" height="7" rx="1.5"/><rect x="15" y="3" width="4" height="7" rx="1.5"/><rect x="5" y="14" width="4" height="7" rx="1.5"/><rect x="15" y="14" width="4" height="7" rx="1.5"/>'],
     ['image', 'Icon', 'I', '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 15l3-3 2 2 3-4 2 5"/>'],
   ];
 
@@ -1079,6 +1107,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
       content: 'trip', font: 'digital', style: 'Regular', size: 20, align: 'right', color: COLORS.muted })],
     ['gear', 'Gear', 'gear', () => part('text', { name: 'Gear', x: center().x + 140, y: center().y, w: 60, h: 56, content: 'gear',
       style: 'Bold', size: 44 })],
+    ['tyres', 'Tire pressures', 'tires', () => part('tyres', { x: center().x - 40, y: center().y - 20 })],
     ['needle', 'Speed needle', 'speed', () => part('needle', { name: 'Speed needle', cx: center().x, cy: center().y + 40, length: 100,
       start: 150, sweep: 240, source: 'speed' })],
     ['speednums', 'Speedo numbers', 'speed', () => part('numbers', { name: 'Speed numbers', cx: center().x, cy: center().y + 40,
@@ -1117,13 +1146,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
     text: [['static', 'Label'], ['speed', 'Speed number'], ['rpm', 'RPM number'], ['rpm1000', 'RPM in thousands'], ['gear', 'Gear'],
       ['fuelPct', 'Fuel percent (D.O.P.E.: 100% for now)'], ['units', 'Speed units (km/h or mph)'], ['odometer', 'Odometer'],
       ['trip', 'Trip meter'], ['distUnits', 'Distance units (km or mi)'],
-      ['driveMode', 'Drive mode (not in D.O.P.E. yet)'], ['carName', 'Car name'],
+      ['driveMode', 'Drive mode (not in D.O.P.E. yet)'], ['transmission', 'Gearbox: AT, MT, SQ, SQC or H'], ['carName', 'Car name'],
       ['carRecord', 'Car record name (for the Cars rule)'], ['radioStation', 'Radio station'], ['radioSong', 'Radio song (artist - title)'],
       ['radioArtist', 'Radio artist'], ['radioTitle', 'Radio song title'],
       ['clock', 'Time of day'], ['tractionState', 'Traction control: on / off'], ['hillHoldState', 'Hill hold: on / off'],
       ['launchState', 'Launch control: on / off'], ['launchRpm', 'Launch control: launch rpm'],
-      ['tyreFL', 'Tyre pressure: front left'], ['tyreFR', 'Tyre pressure: front right'], ['tyreRL', 'Tyre pressure: rear left'],
-      ['tyreRR', 'Tyre pressure: rear right'], ['date', 'Date (needs DigitalVixen\'s Calendar)'], ['tyreUnit', 'Tyre pressure unit (psi, bar or kPa)']],
+      ['tyreFL', 'Tire pressure: front left'], ['tyreFR', 'Tire pressure: front right'], ['tyreRL', 'Tire pressure: rear left'],
+      ['tyreRR', 'Tire pressure: rear right'], ['tyreML', 'Tire pressure: middle left (six wheels)'],
+      ['tyreMR', 'Tire pressure: middle right (six wheels)'], ['date', 'Date (needs DigitalVixen\'s Calendar)'], ['tyreUnit', 'Tire pressure unit (psi, bar or kPa)'],
+      ['fuelLeft', 'Fuel left (liters or gallons; D.O.P.E. 0.5.165)'], ['fuelUnit', 'Fuel unit (L or gal)'], ['fuelRange', 'Fuel range (km or miles)'],
+      ['fuelEconomy', 'Fuel economy now (L/100km or mpg)'], ['fuelEconomyUnit', 'Fuel economy unit'],
+      ['launchTime', '0-60 mph time (0-100 km/h in km/h; D.O.P.E. 0.5.279)'], ['launchBest', '0-60 best for the car, LC when launch control made it']],
   };
   SOURCE_OPTIONS.numbers = [['speed', 'Speed: 0 to full-scale speed'], ['rpm', 'RPM in thousands'], ['labels', 'My own labels']];
   const NUMBERS_HELP = {
@@ -1147,21 +1180,24 @@ button, input, select, textarea { font: inherit; color: inherit; }
     trip: 'Shows the trip meter to a tenth, in km or miles as the speed. Reset it in D.O.P.E.\'s vehicle controls window.',
     distUnits: 'Shows km or mi, matching the odometer and the trip.',
     driveMode: 'Shows D.O.P.E.\'s drive mode in your words and colour for each mode. Leave a mode\'s text empty to show nothing in it.',
+    transmission: 'Shows MT while a manual gearbox mod (such as Manual Transmission) drives in manual, AT otherwise. With a gearbox mod that tells D.O.P.E. its shift mode, it shows that in place of MT: SQ sequential, SQC sequential with clutch, H the H-shifter (D.O.P.E. 0.5.150 or later). Grayed out in the unlit color when neither mod is installed. D.O.P.E. 0.5.136 or later.',
     radioStation: 'Shows the station the car\'s radio plays, as the game names it; nothing with the radio off. D.O.P.E. 0.5.18 or later.',
     radioSong: 'Shows the song the car\'s radio plays; nothing with the radio off. D.O.P.E. 0.5.18 or later.',
     radioArtist: 'Shows the artist of the song the car\'s radio plays; nothing with the radio off. D.O.P.E. 0.5.19 or later.',
     radioTitle: 'Shows the title of the song the car\'s radio plays, without the artist; nothing with the radio off. D.O.P.E. 0.5.19 or later.',
     clock: 'Shows the time of day in the game. D.O.P.E. 0.5.18 or later.',
-    tractionState: 'Shows whether traction control is on for this drive, in your words; -- with D.O.P.E.\'s tyre model off. Make it a toggle below to switch it from the info screen.',
+    tractionState: 'Shows whether traction control is on for this drive, in your words; -- with D.O.P.E.\'s tire model off. Make it a toggle below to switch it from the info screen.',
     hillHoldState: 'Shows whether hill hold is armed for this drive, in your words. Make it a toggle below to switch it from the info screen.',
-    launchState: 'Shows whether launch control is on for this drive, in your words; -- with D.O.P.E.\'s tyre model off. Make it a toggle below to switch it from the info screen.',
-    tyreFL: 'Shows the front left tyre\'s pressure in the unit shown by the tyre pressure unit readout; 0 for a burst tyre, -- on a bike. D.O.P.E. 0.5.25 or later.',
-    tyreFR: 'Shows the front right tyre\'s pressure; 0 for a burst tyre, -- on a bike. D.O.P.E. 0.5.25 or later.',
-    tyreRL: 'Shows the rear left tyre\'s pressure; 0 for a burst tyre, -- on a bike. D.O.P.E. 0.5.25 or later.',
-    tyreRR: 'Shows the rear right tyre\'s pressure; 0 for a burst tyre, -- on a bike. D.O.P.E. 0.5.25 or later.',
+    launchState: 'Shows whether launch control is on for this drive, in your words; -- with D.O.P.E.\'s tire model off. Make it a toggle below to switch it from the info screen.',
+    tyreFL: 'Shows the front left tire\'s pressure in the unit shown by the tire pressure unit readout; 0 for a burst tire, -- on a bike. D.O.P.E. 0.5.25 or later. The tire group (in the tools) lays out every tire in one box.',
+    tyreFR: 'Shows the front right tire\'s pressure; 0 for a burst tire, -- on a bike. D.O.P.E. 0.5.25 or later.',
+    tyreRL: 'Shows the rear left tire\'s pressure; 0 for a burst tire, -- on a bike. D.O.P.E. 0.5.25 or later.',
+    tyreRR: 'Shows the rear right tire\'s pressure; 0 for a burst tire, -- on a bike. D.O.P.E. 0.5.25 or later.',
+    tyreML: 'Shows the middle left tire\'s pressure on a six-wheeler; 0 for a burst tire, -- on a car with four wheels or a bike. D.O.P.E. 0.5.89 or later.',
+    tyreMR: 'Shows the middle right tire\'s pressure on a six-wheeler; 0 for a burst tire, -- on a car with four wheels or a bike. D.O.P.E. 0.5.89 or later.',
     date: 'Shows the in-game date from DigitalVixen\'s Calendar mod (Nexus 30331), in the format below; -- without Calendar installed. D.O.P.E. 0.5.30 or later.',
-    tyreUnit: 'Shows the tyre pressures\' unit: psi with mph and bar with km/h, or the player\'s choice. Make it the Tyre pressure unit toggle below so Enter on the info screen changes it (as the speed, psi, bar, kPa). D.O.P.E. 0.5.25 or later.',
-    launchRpm: 'Shows the revs launch control holds for a staged start, kept for each car; your word for the limiter; -- with D.O.P.E.\'s tyre model off. Make it the Launch rpm toggle below so the player can set it. D.O.P.E. 0.5.22 or later.',
+    tyreUnit: 'Shows the tire pressures\' unit: psi with mph and bar with km/h, or the player\'s choice. Make it the Tire pressure unit toggle below so Enter on the info screen changes it (as the speed, psi, bar, kPa). D.O.P.E. 0.5.25 or later.',
+    launchRpm: 'Shows the revs launch control holds for a staged start, kept for each car; your word for the limiter; -- with D.O.P.E.\'s tire model off. Make it the Launch rpm toggle below so the player can set it. D.O.P.E. 0.5.22 or later.',
   };
 
   function field(spec, el) {
@@ -1254,6 +1290,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
       pos([['cx', 'Centre X'], ['cy', 'Centre Y'], ['r', 'Radius'], ['thickness', 'Thickness', 0.5], ['start', 'Start angle °'],
         ['sweep', 'Sweep °'], ['segments', 'Segments'], ['gap', 'Gap', 0.5]]);
       F.push('<p class="help" style="grid-column:1/-1;margin:0">Angles run clockwise from 3 o\'clock: 90° is straight down, 270° is straight up.</p>');
+      if (state.design.hook === 'carTuning' && state.design.speedFromCar) {
+        F.push(field({ key: 'speedMarks', label: 'Marks per speed number', type: 'number', min: 0, rebuild: true,
+          help: n(el.speedMarks, 0) > 0 ? 'The marks follow the speed numbers on each car: this many to each number\'s share of the dial, each as wide as now. Set the arc up so it matches the numbers as designed.'
+            : '0: the marks stay as drawn. 1 or more: tick marks or dashes that re-space with the speed numbers on each car.' }, el));
+        if (n(el.speedMarks, 0) > 0) {
+          F.push(field({ key: 'speedMarksAt', label: 'Marks sit', type: 'select', rebuild: true,
+            options: [['numbers', 'On the numbers (and between)'], ['between', 'Between the numbers']] }, el));
+        }
+      }
     } else if (el.type === 'bar') {
       F.push(sect('Shape'));
       pos([['x', 'X'], ['y', 'Y'], ['w', 'Width'], ['h', 'Height'], ['segments', 'Segments'], ['gap', 'Gap', 0.5]]);
@@ -1305,8 +1350,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
       if (el.content in G.TYRE_CONTENTS) {
         if (!el.colorWarn) el.colorWarn = G.TYRE_WARN_COLOR;
         if (!el.colorAlarm) el.colorAlarm = G.TYRE_ALARM_COLOR;
-        F.push(field({ key: 'colorWarn', label: 'Warning colour (10% lost)', type: 'color' }, el));
-        F.push(field({ key: 'colorAlarm', label: 'Alarm colour (35% lost or flat)', type: 'color' }, el));
+        F.push(field({ key: 'colorWarn', label: 'Warning color (10% lost)', type: 'color' }, el));
+        F.push(field({ key: 'colorAlarm', label: 'Alarm color (35% lost or flat)', type: 'color' }, el));
       }
       if (G.STATE_CONTENTS[el.content]) {
         if (el.wordOn === undefined || el.wordOn === null) el.wordOn = 'ON';
@@ -1351,6 +1396,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
       F.push(field({ key: 'style', label: 'Style', type: 'select', options: (G.FONTS[el.font] || G.FONTS.raj).styles.map((s) => [s, s]) }, el));
       F.push(field({ key: 'size', label: 'Size', type: 'number', min: 4 }, el));
       F.push(field({ key: 'align', label: 'Align', type: 'select', options: [['left', 'Left'], ['center', 'Centre'], ['right', 'Right']] }, el));
+    } else if (el.type === 'tyres') {
+      F.push('<p class="help" style="grid-column:1/-1;margin:0">Every tire\'s pressure in one box, laid out for the car: two columns '
+        + '(left tires, right tires) and a row for each axle, front to rear, so 2 rows on a car with four wheels and 3 on a six-wheeler. '
+        + 'Each tire shows as a tire pressure readout would, in the unit of the tire pressure unit readout. Try it with Six-wheeler in the test drive. '
+        + 'Needs "Save to D.O.P.E." and D.O.P.E. 0.5.89 or later.</p>');
+      F.push(sect('Box'));
+      pos([['x', 'X'], ['y', 'Y'], ['w', 'Width'], ['h', 'Height']]);
+      F.push(sect('Type'));
+      F.push(field({ key: 'font', label: 'Font', type: 'select', rebuild: true, options: Object.entries(G.FONTS).map(([k, f]) => [k, f.label]) }, el));
+      F.push(field({ key: 'style', label: 'Style', type: 'select', options: (G.FONTS[el.font] || G.FONTS.raj).styles.map((s) => [s, s]) }, el));
+      F.push(field({ key: 'size', label: 'Size', type: 'number', min: 4 }, el));
+      F.push(field({ key: 'align', label: 'Align in each cell', type: 'select', options: [['left', 'Left'], ['center', 'Center'], ['right', 'Right']] }, el));
     }
 
     if (el.type === 'image') {
@@ -1371,8 +1428,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
           : '') + 'A picture chosen here is only shown here, to judge the layout. It is not exported.</span></div>');
     }
 
-    F.push(sect('Colour'));
-    if (el.type === 'arc' || el.type === 'bar') {
+    F.push(sect(el.type === 'tyres' ? 'Color' : 'Colour'));
+    if (el.type === 'tyres') {
+      if (!el.colorWarn) el.colorWarn = G.TYRE_WARN_COLOR;
+      if (!el.colorAlarm) el.colorAlarm = G.TYRE_ALARM_COLOR;
+      F.push(field({ key: 'color', label: 'Color', type: 'color' }, el));
+      F.push(field({ key: 'colorWarn', label: 'Warning color (10% lost)', type: 'color' }, el));
+      F.push(field({ key: 'colorAlarm', label: 'Alarm color (35% lost or flat)', type: 'color' }, el));
+    } else if (el.type === 'arc' || el.type === 'bar') {
       F.push(field({ key: 'colorOn', label: 'Lit', type: 'color' }, el));
       F.push(field({ key: 'colorOff', label: 'Unlit', type: 'color' }, el));
       F.push(field({ key: 'redFrom', label: 'Red zone starts at', type: 'percent', wide: true, offAt: 100, rebuild: true,
@@ -1391,7 +1454,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
     }
     F.push(field({ key: 'opacity', label: 'Opacity', type: 'percent' }, el));
 
-    {
+    // the tire group is no light: each tire takes its own warning and alarm color
+    if (el.type !== 'tyres') {
       F.push(sect('Acts as a light'));
       const l = el.light || {};
       const when = l.when || '';
@@ -1450,8 +1514,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
         if (when === 'ct' && l.lamp === 'tyrePressure') {
           if (!el.colorWarn) el.colorWarn = G.TYRE_WARN_COLOR;
           if (!el.colorAlarm) el.colorAlarm = G.TYRE_ALARM_COLOR;
-          F.push(field({ key: 'colorWarn', label: 'Warning colour (10% lost)', type: 'color' }, el));
-          F.push(field({ key: 'colorAlarm', label: 'Alarm colour (35% lost or flat)', type: 'color' }, el));
+          F.push(field({ key: 'colorWarn', label: 'Warning color (10% lost)', type: 'color' }, el));
+          F.push(field({ key: 'colorAlarm', label: 'Alarm color (35% lost or flat)', type: 'color' }, el));
         }
         if (when === 'ct' && (l.effect || 'show') === 'show' && (G.ctLamp(l.lamp) || G.CT_LAMPS[0]).flashes) {
           F.push('<p class="help" style="grid-column:1/-1;margin:0">Steady while lit and flashing four times a second while it flashes, exactly as D.O.P.E. gives it.</p>');
@@ -1546,6 +1610,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
     F.push(field({ key: 'units', label: 'Speed units', type: 'select', rebuild: true, options: [['kmh', 'km/h'], ['mph', 'mph']] }, d));
     F.push(field({ key: 'speedMax', label: 'Full-scale speed', type: 'number', min: 1, wide: d.hook === 'carTuning',
       help: d.hook === 'carTuning' ? 'In the game the speed follows D.O.P.E.\'s "True speed on the speedometer", as the game\'s own speedometer does. Off (the default), it is the game\'s own figure, which reads high on purpose, up to about twice the true speed near the top: give the dial room.' : '' }, d));
+    if (d.hook === 'carTuning') {
+      F.push(field({ key: 'speedFromCar', label: 'Speed scale from each car', type: 'check', wide: true, rebuild: true,
+        help: d.speedFromCar ? 'In the game the dial reads to the car\'s top speed as the speedometer shows it, a tenth over, rounded up to a whole number step (a 200 car gets 240, a 120 car 140), with no more numbers than the design has. The full-scale speed above is used until the car is known. Try it with the test drive\'s car top speed; arcs set to follow the speed numbers re-space their marks.'
+          : 'Off: every car gets the full-scale speed above.' }, d));
+    }
     F.push(field({ key: 'rpmMax', label: 'Full-scale RPM', type: 'number', min: 500, step: 100 }, d));
     F.push(field({ key: 'gearMap', label: 'Gear numbers', type: 'select',
       options: [['stock', 'Stock HUD (0 = R)'], ['plain', 'Plain (-1 = R)']] }, d));
@@ -1570,7 +1639,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
       box.innerHTML = '<div class="panel"><div class="insp-title"><h2>Design settings</h2></div><div class="fields" data-target="design">'
         + designFields(state.design) + '</div></div>'
         + '<div class="panel kbd-help"><h2>Keys</h2><kbd>V</kbd> select · <kbd>R</kbd> panel · <kbd>L</kbd> line · <kbd>A</kbd> arc · '
-        + '<kbd>B</kbd> bar · <kbd>N</kbd> needle · <kbd>D</kbd> numbers · <kbd>T</kbd> text · <kbd>I</kbd> icon<br><kbd>Arrows</kbd> nudge (<kbd>Shift</kbd> ×10) · '
+        + '<kbd>B</kbd> bar · <kbd>N</kbd> needle · <kbd>D</kbd> numbers · <kbd>T</kbd> text · <kbd>P</kbd> tire group · <kbd>I</kbd> icon<br><kbd>Arrows</kbd> nudge (<kbd>Shift</kbd> ×10) · '
         + '<kbd>Del</kbd> delete · <kbd>Ctrl D</kbd> duplicate · <kbd>Ctrl Z</kbd> undo · <kbd>Esc</kbd> deselect<br>Hold <kbd>Alt</kbd> while dragging to ignore the grid.</div>';
     }
   }
@@ -1798,7 +1867,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
     const d = state.design, s = state.sim;
     const metric = s.metric === null ? d.units !== 'mph' : s.metric;
     const unit = metric ? 'km/h' : 'mph';
-    const maxSpeed = Math.max(1, Math.round(n(d.speedMax, 260) * 1.1));
+    const view = G.speedView(d, s.carTop);
+    const maxSpeed = Math.max(1, Math.round(n(view.speedMax, 260) * 1.1));
     s.speed = clamp(s.speed, 0, maxSpeed);
     s.rpm = clamp(s.rpm, 0, n(d.rpmMax, 8000));
     const gears = [[0, 'R'], [-1, 'N'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']];
@@ -1807,7 +1877,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
       return [v, label];
     }).sort((a, b) => (a[1] === 'R' ? -2 : a[1] === 'N' ? -1 : Number(a[1]))
       - (b[1] === 'R' ? -2 : b[1] === 'N' ? -1 : Number(b[1])));
-    let html = ''
+    let html = (d.hook === 'carTuning' && d.speedFromCar
+      ? '<label class="ctl"><span>Car top speed <output id="o-cartop">' + (s.carTop > 0 ? Math.round(s.carTop) + ' ' + unit + ' (dial ' + Math.round(view.speedMax) + ')' : 'not known: as designed') + '</output></span>'
+        + '<input type="range" id="sim-cartop" min="0" max="300" step="5" value="' + Math.round(s.carTop) + '"></label>' : '')
       + '<label class="ctl"><span>Speed <output id="o-speed">' + Math.round(s.speed) + ' ' + unit + '</output></span>'
       + '<input type="range" id="sim-speed" min="0" max="' + maxSpeed + '" step="1" value="' + Math.round(s.speed) + '"></label>'
       + '<label class="ctl"><span>RPM <output id="o-rpm">' + Math.round(s.rpm) + '</output></span>'
@@ -1843,11 +1915,20 @@ button, input, select, textarea { font: inherit; color: inherit; }
       html += '<div class="ctl"><span>D.O.P.E. switches</span><div class="chips">' + G.SWITCH_ACTIONS.map(([k, l]) =>
         '<button class="chip" data-toggle="' + k + '" aria-pressed="' + !!s.toggles[k] + '">' + esc(l) + '</button>').join('') + '</div></div>';
     }
-    if (d.elements.some((e) => e.type === 'text' && e.content in G.TYRE_CONTENTS)) {
-      const loss = n(s.tyreLoss[2], 0);
+    if (d.elements.some((e) => e.type === 'tyres' || (e.type === 'text' && e.content in G.TYRE_CONTENTS))) {
+      // the tire to let down (the rear left to start with; the middle pair on a six-wheeler too), and how far it is down
+      simTyres();
+      const fitted = TYRE_PICKS.filter(([i]) => G.tyreFitted({ sixWheeler: s.sixWheeler }, i));
+      if (!fitted.some(([i]) => i === s.leakTyre)) s.leakTyre = 2;
+      const loss = n(s.tyreLoss[s.leakTyre], 0);
       const word = loss >= 1 ? 'flat' : loss > 0 ? Math.round(loss * 100) + '% lost' : 'full';
-      html += '<div class="ctl"><span>Tyres</span><div class="chips"><button class="chip" data-tyreleak="1" aria-pressed="' + (loss > 0)
-        + '" title="Click: full, 15% lost (warning), 40% lost (alarm), flat">Rear left: ' + word + '</button></div></div>';
+      const picked = TYRE_PICKS.find(([i]) => i === s.leakTyre)[1];
+      html += '<div class="ctl"><span>Tires</span><div class="chips">'
+        + '<label class="chip"><input type="checkbox" data-six' + (s.sixWheeler ? ' checked' : '') + '> Six-wheeler</label>'
+        + fitted.map(([i, l]) => '<button class="chip" data-tyrepick="' + i + '" aria-pressed="' + (s.leakTyre === i) + '" title="Let this tire down with the button after">'
+          + l.split(' ').map((w) => w[0].toUpperCase()).join('') + '</button>').join('')
+        + '<button class="chip" data-tyreleak="1" aria-pressed="' + (loss > 0)
+        + '" title="Click: full, 15% lost (warning), 40% lost (alarm), flat">' + picked + ': ' + word + '</button></div></div>';
     }
     if (d.elements.some((e) => e.type === 'text' && (e.content === 'radioStation' || e.content === 'radioSong'))) {
       html += '<div class="ctl"><span>Radio</span><div class="chips"><button class="chip" data-radio="1" aria-pressed="' + (s.radioOn !== false)
@@ -1875,6 +1956,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     const t = e.target, s = state.sim;
     stopPull();
     if (t.id === 'sim-speed') { s.speed = n(t.value); updateDriveOutputs(); }
+    if (t.id === 'sim-cartop') { s.carTop = n(t.value); renderDrive(); renderStage(); }
     else if (t.id === 'sim-rpm') { s.rpm = n(t.value); updateDriveOutputs(); }
     else if (t.id === 'sim-fuel') { s.fuel = n(t.value) / 100; updateDriveOutputs(); }
     else if (t.dataset.value) { s.values[t.dataset.value] = n(t.value) / 100; t.parentElement.querySelector('output').textContent = t.value + '%'; }
@@ -1891,6 +1973,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
     const tg = e.target.closest('[data-toggle]');
     const rd = e.target.closest('[data-radio]');
     const tl = e.target.closest('[data-tyreleak]');
+    const tp = e.target.closest('[data-tyrepick]');
+    const six = e.target.closest('[data-six]');
+    if (e.target.closest('label') && !six) return; // a click on a checkbox's label comes again on the checkbox
     if (inf) {
       const d = state.design, which = Number(inf.dataset.info), pages = G.pageCount(d);
       if (which <= 1 && pages) {
@@ -1917,11 +2002,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
     }
     else if (tg) s.toggles[tg.dataset.toggle] = !s.toggles[tg.dataset.toggle];
     else if (rd) s.radioOn = s.radioOn === false;
-    else if (tl) {
-      const steps = [0, 0.15, 0.4, 1];
-      const at = steps.indexOf(n(s.tyreLoss[2], 0));
-      s.tyreLoss[2] = steps[(at + 1) % steps.length];
-      s.lamps.tyrePressure = s.tyreLoss[2] >= 0.1 ? 1 : 0; // the low pressure light with it, as D.O.P.E. lights it
+    else if (tl || tp || six) {
+      simTyres();
+      if (six) s.sixWheeler = six.checked;
+      else if (tp) s.leakTyre = Number(tp.dataset.tyrepick);
+      else {
+        const steps = [0, 0.15, 0.4, 1];
+        const at = steps.indexOf(n(s.tyreLoss[s.leakTyre], 0));
+        s.tyreLoss[s.leakTyre] = steps[(at + 1) % steps.length];
+      }
+      // the low pressure light with the tires the car has, as D.O.P.E. lights it
+      const live = simState();
+      s.lamps.tyrePressure = G.tyreIndexes(live).some((i) => n(s.tyreLoss[i], 0) >= 0.1) ? 1 : 0;
     }
     else if (g) s.gear = Number(g.dataset.gear);
     else if (md) s.driveMode = Number(md.dataset.mode);
@@ -2081,8 +2173,46 @@ button, input, select, textarea { font: inherit; color: inherit; }
   $('#redoBtn').addEventListener('click', redo);
   $('#newBtn').addEventListener('click', () => { commitHistory(); const prev = history.last; loadDesign(blankDesign());
     history.past.push(prev); renderTop(); toast('Started a new design. Undo brings the last one back.'); });
-  $('#exampleBtn').addEventListener('click', () => { commitHistory(); const prev = history.last; loadDesign(exampleDesign(), { example: true });
-    history.past.push(prev); renderTop(); });
+  // ------------------------------------------------------------ templates
+  // The example and the ready-made dashboards in templates.js, each drawn small as the canvas draws it.
+  const TEMPLATES = (window.RedlineTemplates && window.RedlineTemplates.LIST) || [];
+  // 0.1.23: D.O.P.E.'s shipped dashboards as examples (examples.js, made by test/make_examples.py)
+  const EXAMPLES = ((window.RedlineExamples && window.RedlineExamples.LIST) || []).map((x) => ({
+    key: x.key, name: x.name, font: x.font, blurb: x.file, example: true,
+    build: () => JSON.parse(JSON.stringify(x.design)) }));
+  const tplSheet = $('#templatesSheet');
+  function templateThumb(design) {
+    const keep = state.design;
+    state.design = normalizeDesign(design);
+    try {
+      const d = state.design, live = simState(), defs = [];
+      const els = d.elements.filter((el) => G.onShownPage(d, el, live)).map((el) => elementSvg(el, live, defs)).join('');
+      return '<svg viewBox="-8 -8 ' + (d.width + 16) + ' ' + (d.height + 16) + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+        + '<defs>' + defs.join('') + '</defs>' + els.replace(/ cursor="move"/g, '').replace(/ class="el[^"]*"/g, '') + '</svg>';
+    } finally { state.design = keep; }
+  }
+  function openTemplates() {
+    $('#templateList').innerHTML = TEMPLATES.map((t) => '<button class="tpl" data-tpl="' + esc(t.key) + '">'
+      + templateThumb(t.build()) + '<span class="nm">' + esc(t.name) + '</span><span class="meta">' + esc(t.font) + ' · '
+      + esc(t.blurb) + '</span></button>').join('');
+    $('#exampleList').innerHTML = EXAMPLES.map((t) => '<button class="tpl" data-tpl="' + esc(t.key) + '">'
+      + templateThumb(t.build()) + '<span class="nm">' + esc(t.name) + '</span><span class="meta">' + esc(t.font) + ' · '
+      + esc(t.blurb) + '</span></button>').join('');
+    $('#examplesTitle').hidden = $('#examplesNote').hidden = !EXAMPLES.length;
+    tplSheet.hidden = false; $('#closeTemplates').focus();
+  }
+  $('#exampleBtn').addEventListener('click', openTemplates);
+  $('#closeTemplates').addEventListener('click', () => { tplSheet.hidden = true; });
+  tplSheet.addEventListener('click', (e) => {
+    if (e.target === tplSheet) { tplSheet.hidden = true; return; }
+    const b = e.target.closest('[data-tpl]'); if (!b) return;
+    const t = TEMPLATES.concat(EXAMPLES).find((x) => x.key === b.dataset.tpl); if (!t) return;
+    const copy = t.build(); copy.name = 'My ' + copy.name; copy.className = 'My' + G.pascal(copy.className || copy.name, 'Dash');
+    commitHistory(); const prev = history.last; loadDesign(copy, { example: true });
+    history.past.push(prev); renderTop();
+    $('#exampleChip').textContent = (t.example ? 'D.O.P.E. dashboard: ' : 'Template: ') + t.name;
+    tplSheet.hidden = true; toast('Opened the ' + t.name + ' template. Save keeps your own copy.');
+  });
 
   // ------------------------------------------------------------ my designs
   const sheet = $('#designsSheet');
@@ -2329,6 +2459,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     if (mod && e.key.toLowerCase() === 'y' && !typing) { e.preventDefault(); redo(); return; }
     if (typing) return;
     if (!sheet.hidden) { if (e.key === 'Escape') sheet.hidden = true; return; }
+    if (!tplSheet.hidden) { if (e.key === 'Escape') tplSheet.hidden = true; return; }
     if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelected(); return; }
     if (mod || e.altKey) return;
     const el = selEl();
