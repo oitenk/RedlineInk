@@ -65,6 +65,14 @@
       help: 'Lit while hill hold is not armed.' },
     { key: 'launch', label: 'Launch control', flashes: true, optional: true,
       help: 'Lit while launch control is armed (O switches it); flashes while the car launches. Hidden with D.O.P.E.\'s tire model off.' },
+    // 0.1.26: cruise control, the speed limiter and the four drive modes (D.O.P.E. 0.5.323 to 0.5.327)
+    { key: 'cruise', label: 'Cruise control', flashes: true,
+      help: 'Lit while cruise control holds a set speed; flashes while your own throttle overrides it. D.O.P.E. 0.5.323 or later.' },
+    { key: 'limiter', label: 'Speed limiter', help: 'Lit while the speed limiter is set. D.O.P.E. 0.5.323 or later.' },
+    { key: 'ecoMode', label: 'Eco mode', help: 'Lit in the Eco drive mode. D.O.P.E. 0.5.326 or later.' },
+    { key: 'comfortMode', label: 'Comfort mode', help: 'Lit in the Comfort drive mode. D.O.P.E. 0.5.326 or later.' },
+    { key: 'streetMode', label: 'Street mode', help: 'Lit in the Street drive mode, where every drive starts. D.O.P.E. 0.5.326 or later.' },
+    { key: 'trackMode', label: 'Track mode', help: 'Lit in the Track drive mode. D.O.P.E. 0.5.326 or later.' },
     { key: 'headlights', label: 'Headlights on', help: 'Lit while the headlights are on, low or high beams.' },
     { key: 'highBeam', label: 'High beams', help: 'Lit while the high beams are on.' },
     { key: 'fuelLow', label: 'Low fuel', flashes: true, optional: true,
@@ -102,7 +110,7 @@
     { key: 'absWarning', label: 'ABS warning', atlas: 'oitenk\\car_tuning\\abs_warning.inkatlas', part: 'abs_warning', color: '#ff9e14', preview: 'icons/abs_warning.png' },
     { key: 'batteryWarning', label: 'Battery', atlas: 'oitenk\\car_tuning\\battery_warning.inkatlas', part: 'battery_warning', color: '#ff3d3d', preview: 'icons/battery_warning.png', lamp: 'battery' },
     { key: 'brakeWarning', label: 'Brake warning', atlas: 'oitenk\\car_tuning\\brake_warning.inkatlas', part: 'brake_warning', color: '#ff3d3d', preview: 'icons/brake_warning.png' },
-    { key: 'cruiseControl', label: 'Cruise control', atlas: 'oitenk\\car_tuning\\cruise_control.inkatlas', part: 'cruise_control', color: '#45ff6e', preview: 'icons/cruise_control.png' },
+    { key: 'cruiseControl', label: 'Cruise control', atlas: 'oitenk\\car_tuning\\cruise_control.inkatlas', part: 'cruise_control', color: '#45ff6e', preview: 'icons/cruise_control.png', lamp: 'cruise' },
     { key: 'directionIndicator', label: 'Direction indicators', atlas: 'oitenk\\car_tuning\\direction_indicator.inkatlas', part: 'direction_indicator', color: '#45ff6e', preview: 'icons/direction_indicator.png' },
     { key: 'doorsOpen', label: 'Doors open', atlas: 'oitenk\\car_tuning\\doors_open.inkatlas', part: 'doors_open', color: '#ff3d3d', preview: 'icons/doors_open.png', lamp: 'doorsOpen' },
     // three layers of one picture, drawn on the same canvas: put them at the same place and size, and the body lights with any
@@ -301,8 +309,8 @@
   // ---- the info screen (D.O.P.E. 0.5.18): parts on pages (0 always shown), toggles that a key switches, on/off readouts
   // D.O.P.E. 0.5.22: launchRpm is not switched; Enter opens it, the select keys raise and lower it, Enter closes it
   const TOGGLE_ACTIONS = [['traction', 'Traction control'], ['hillHold', 'Hill hold'], ['launch', 'Launch control'],
-    ['launchRpm', 'Launch rpm (set with up and down)'], ['tyreUnit', 'Tire pressure unit']];
-  const SWITCH_ACTIONS = TOGGLE_ACTIONS.filter(([k]) => k !== 'launchRpm' && k !== 'tyreUnit');
+    ['launchRpm', 'Launch rpm (set with up and down)'], ['tyreUnit', 'Tire pressure unit'], ['driveMode', 'Drive mode (the next one)']];
+  const SWITCH_ACTIONS = TOGGLE_ACTIONS.filter(([k]) => k !== 'launchRpm' && k !== 'tyreUnit' && k !== 'driveMode');
   // D.O.P.E. 0.5.25: tyre pressures (psi in the preview state), shown in the dashboard's unit
   // D.O.P.E. 0.5.89: a six-wheeler's middle pair as 4 (left) and 5 (right); a four-wheeler has none, so they show --
   const TYRE_CONTENTS = { tyreFL: 0, tyreFR: 1, tyreRL: 2, tyreRR: 3, tyreML: 4, tyreMR: 5 };
@@ -473,6 +481,9 @@
       case 'trip': return distanceText(state.tripKm, metric, true);
       case 'distUnits': return metric ? 'km' : 'mi';
       case 'driveMode': return modeWord(el, state.driveMode);
+      // 0.1.26: cruise control's and the limiter's set speeds, -- while off (the preview: cruise at 60, the limiter off)
+      case 'cruiseSpeed': return state.lamps && state.lamps.cruise >= 1 ? (metric ? '100' : '60') : '--';
+      case 'limiterSpeed': return state.lamps && state.lamps.limiter >= 1 ? (metric ? '80' : '50') : '--';
       // D.O.P.E. 0.5.136: MT with a manual gearbox mod's manual driving, AT otherwise; 0.5.150: SQ, SQC or H for the shift mode
       // a mod sends through D.O.P.E.'s API
       case 'transmission': return ['AT', 'AT', 'MT', 'SQ', 'SQC', 'H'][Math.round(num(state.transmission, 1))] || 'AT';
@@ -482,28 +493,38 @@
     }
   }
 
-  // The drive mode readout: D.O.P.E.'s drive mode, 0 Comfort, 1 Sport, 2 Track, in the design's words for each (an
-  // empty one shows nothing in that mode).
-  const MODE_WORDS = [['modeComfort', 'COMFORT'], ['modeSport', 'SPORT'], ['modeTrack', 'TRACK']];
+  // The drive mode readout: D.O.P.E.'s drive mode, 0 Eco, 1 Comfort, 2 Street, 3 Track (0.1.26, D.O.P.E. 0.5.327), in the
+  // design's words for each (an empty one shows nothing in that mode). A design from before keeps its Sport word for Street.
+  const MODE_WORDS = [['modeEco', 'ECO'], ['modeComfort', 'COMFORT'], ['modeStreet', 'STREET'], ['modeTrack', 'TRACK']];
+  const MODE_COUNT = 4;
   function modeWordOf(el, mode) {
     const [key, word] = MODE_WORDS[mode];
-    return el[key] !== undefined && el[key] !== null ? String(el[key]) : word;
+    if (el[key] !== undefined && el[key] !== null) return String(el[key]);
+    if (key === 'modeStreet' && el.modeSport !== undefined && el.modeSport !== null) return String(el.modeSport);
+    return word;
+  }
+  function modeIndex(mode) {
+    return Math.max(0, Math.min(MODE_COUNT - 1, Math.round(num(mode, 2))));
   }
   function modeWord(el, mode) {
-    return modeWordOf(el, Math.max(0, Math.min(2, Math.round(num(mode, 0)))));
+    return modeWordOf(el, modeIndex(mode));
   }
 
   // And its colour in each mode (the text's own colour where one is not set). A light on the readout lights in the
   // mode's colour.
-  const MODE_COLORS = ['modeComfortColor', 'modeSportColor', 'modeTrackColor'];
+  const MODE_COLORS = ['modeEcoColor', 'modeComfortColor', 'modeStreetColor', 'modeTrackColor'];
   function modeColorOf(el, mode) {
-    return el[MODE_COLORS[mode]] || el.color;
+    const key = MODE_COLORS[mode];
+    if (el[key]) return el[key];
+    if (key === 'modeEcoColor' && el.modeComfortColor) return el.modeComfortColor;
+    if (key === 'modeStreetColor' && el.modeSportColor) return el.modeSportColor;
+    return el.color;
   }
   // The colour a part is drawn in before its light does anything: a drive mode readout's is its mode's.
   function baseColorOf(el, state, design) {
     if (design && isSelected(design, el, state)) return design.selectColor || '#ff9e14';
     if (el.type === 'text' && el.content === 'driveMode') {
-      return modeColorOf(el, Math.max(0, Math.min(2, Math.round(num(state.driveMode, 0)))));
+      return modeColorOf(el, modeIndex(state.driveMode));
     }
     // D.O.P.E. 0.5.136: MT / AT grayed out in the design's unlit colour without a manual gearbox mod
     if (el.type === 'text' && el.content === 'transmission' && Math.round(num(state.transmission, 1)) === 0) {
@@ -932,7 +953,7 @@
         problems.push(label + ' has a localization key with spaces or symbols.');
       }
     });
-    const infoContents = ['transmission', 'radioStation', 'radioSong', 'radioArtist', 'radioTitle', 'clock', 'tractionState', 'hillHoldState', 'launchState', 'launchRpm', 'tyreFL', 'tyreFR', 'tyreRL', 'tyreRR', 'tyreML', 'tyreMR', 'tyreUnit', 'date', 'fuelLeft', 'fuelUnit', 'fuelRange', 'fuelEconomy', 'fuelEconomyUnit', 'launchTime', 'launchBest'];
+    const infoContents = ['transmission', 'radioStation', 'radioSong', 'radioArtist', 'radioTitle', 'clock', 'tractionState', 'hillHoldState', 'launchState', 'launchRpm', 'tyreFL', 'tyreFR', 'tyreRL', 'tyreRR', 'tyreML', 'tyreMR', 'tyreUnit', 'date', 'fuelLeft', 'fuelUnit', 'fuelRange', 'fuelEconomy', 'fuelEconomyUnit', 'launchTime', 'launchBest', 'cruiseSpeed', 'limiterSpeed'];
     if (els.some((e) => num(e.page, 0) > 0 || e.action || (e.type === 'text' && infoContents.includes(e.content)))) {
       problems.push('The info screen (pages, toggles, the radio, the clock, MT / AT and the on / off readouts) works with "Save to D.O.P.E." and D.O.P.E. 0.5.18 or later. '
         + 'The redscript export shows every page at once, the toggles do nothing and those readouts stay empty.');
@@ -1005,8 +1026,8 @@
     const carTexts = els.some((e) => e.type === 'text' && (e.content === 'carName' || e.content === 'carRecord'));
     const col = (v) => (isRole(v) ? (roleIndex(v) >= 0 ? 'this.Col(' + roleIndex(v) + ')' : color('#ffffff')) : color(v));
     const baseColor = (el) => isModeText(el)
-      ? '(this.m_driveMode == 2 ? ' + col(modeColorOf(el, 2)) + ' : (this.m_driveMode == 1 ? ' + col(modeColorOf(el, 1))
-        + ' : ' + col(modeColorOf(el, 0)) + '))'
+      ? '(this.m_driveMode == 3 ? ' + col(modeColorOf(el, 3)) + ' : (this.m_driveMode == 2 ? ' + col(modeColorOf(el, 2))
+        + ' : (this.m_driveMode == 0 ? ' + col(modeColorOf(el, 0)) + ' : ' + col(modeColorOf(el, 1)) + ')))'
       : col(el.color);
     // whether a light tints the part (its unlit look, or "Change colour"), so the light sets its colour
     const lightTints = (el) => !!(el.light && el.light.when) && (lightOffLook(design, el) === 'unlit' || el.light.effect === 'color');
@@ -2109,8 +2130,9 @@
     out('');
     out('  private func RefreshMode() -> Void {');
     live.filter((l) => isModeText(l.el)).forEach((l) => {
-      out('    this.SetLabel(this.' + l.field + ', this.m_driveMode == 2 ? ' + str(modeWordOf(l.el, 2))
-        + ' : (this.m_driveMode == 1 ? ' + str(modeWordOf(l.el, 1)) + ' : ' + str(modeWordOf(l.el, 0)) + '));');
+      out('    this.SetLabel(this.' + l.field + ', this.m_driveMode == 3 ? ' + str(modeWordOf(l.el, 3))
+        + ' : (this.m_driveMode == 2 ? ' + str(modeWordOf(l.el, 2)) + ' : (this.m_driveMode == 0 ? ' + str(modeWordOf(l.el, 0))
+        + ' : ' + str(modeWordOf(l.el, 1)) + ')));');
       // the mode's colour (a light that tints it sets it instead, in RefreshLights)
       if (!lightTints(l.el)) out('    this.' + l.field + '.SetTintColor(' + baseColor(l.el) + ');');
     });

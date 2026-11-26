@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.26
+
+NEW! Drive modes: the drive mode readout has D.O.P.E.'s four modes, Eco, Comfort, Street and Track, each with its own word and colour (a design made for three modes keeps its Sport word and colour for Street), and a text can be the Drive mode toggle, so the player switches to the next mode from the info screen. Lights for each mode. Needs "Save to D.O.P.E." and D.O.P.E. 0.5.327 or later.
+
+NEW! Cruise control and the speed limiter: readouts for the speed each one is set to (-- while off), and their lights: cruise control lit while it holds a speed and flashing while your own throttle overrides it, the limiter lit while set. The cruise control icon lights with it. Needs D.O.P.E. 0.5.323 or later.
+
 ## 0.1.25
 
 NEW! Ticks between the numbers: on an arc whose marks follow the speed or rpm numbers with more than one mark to each number, the marks between the numbers get their own colour, length and width. One arc can now draw the main marks and the smaller red ones that used to need a second arc. Needs "Save to D.O.P.E." and D.O.P.E. 0.5.310 or later.

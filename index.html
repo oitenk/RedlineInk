@@ -457,7 +457,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     zoom: 'fit',
     grid: 10, snap: true, showGrid: true, ghosts: true,
     sim: { carTop: 0, speed: 79, rpm: 4300, gear: 3, fuel: 0.58, metric: null, flags: {}, values: {}, lamps: { power: 1, engine: 1 },
-      odometerKm: 77612.4, tripKm: 19.8, driveMode: 1, transmission: 1,
+      odometerKm: 77612.4, tripKm: 19.8, driveMode: 2, transmission: 1,
       page: 1, selected: 0, toggles: { traction: true, hillHold: false, launch: true }, launchRpm: 8000, editing: false, tyres: [32, 32, 32, 32, 32, 32], tyreLoss: [0, 0, 0, 0, 0, 0], sixWheeler: false, leakTyre: 2, tyreUnit: 0, date: { year: 2077, month: 4, day: 10, weekday: 5 },
       radioOn: true, radioStation: 'Night City Radio', radioSong: 'Artist Name - A Rather Long Song Title', clockMinutes: 19 * 60 + 5 },
     tab: 'layers',
@@ -1104,8 +1104,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
     ['units', 'Speed units', 'km/h', () => part('text', { name: 'Speed units', x: center().x - 50, y: center().y + 40, w: 100, h: 22,
       content: 'units', size: 18, color: COLORS.muted })],
     ['drivemode', 'Drive mode', 'mode', () => part('text', { name: 'Drive mode', x: center().x - 60, y: 20, w: 120, h: 28,
-      content: 'driveMode', modeComfort: 'COMFORT', modeSport: 'SPORT', modeTrack: 'TRACK', modeComfortColor: COLORS.green,
-      modeSportColor: COLORS.amber, modeTrackColor: COLORS.red, style: 'Bold', size: 20, color: COLORS.amber })],
+      content: 'driveMode', modeEco: 'ECO', modeComfort: 'COMFORT', modeStreet: 'STREET', modeTrack: 'TRACK', modeEcoColor: COLORS.green,
+      modeComfortColor: COLORS.light, modeStreetColor: COLORS.amber, modeTrackColor: COLORS.red, style: 'Bold', size: 20, color: COLORS.amber })],
     ['odometer', 'Odometer', 'odo', () => part('text', { name: 'Odometer', x: center().x - 80, y: center().y + 70, w: 160, h: 28,
       content: 'odometer', font: 'digital', style: 'Regular', size: 24, align: 'right' })],
     ['trip', 'Trip meter', 'trip', () => part('text', { name: 'Trip', x: center().x - 80, y: center().y + 98, w: 160, h: 24,
@@ -1151,7 +1151,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     text: [['static', 'Label'], ['speed', 'Speed number'], ['rpm', 'RPM number'], ['rpm1000', 'RPM in thousands'], ['gear', 'Gear'],
       ['fuelPct', 'Fuel percent (D.O.P.E.: 100% for now)'], ['units', 'Speed units (km/h or mph)'], ['odometer', 'Odometer'],
       ['trip', 'Trip meter'], ['distUnits', 'Distance units (km or mi)'],
-      ['driveMode', 'Drive mode (not in D.O.P.E. yet)'], ['transmission', 'Gearbox: AT, MT, SQ, SQC or H'], ['carName', 'Car name'],
+      ['driveMode', 'Drive mode (Eco, Comfort, Street, Track)'], ['cruiseSpeed', 'Cruise control: set speed'], ['limiterSpeed', 'Speed limiter: set speed'], ['transmission', 'Gearbox: AT, MT, SQ, SQC or H'], ['carName', 'Car name'],
       ['carRecord', 'Car record name (for the Cars rule)'], ['radioStation', 'Radio station'], ['radioSong', 'Radio song (artist - title)'],
       ['radioArtist', 'Radio artist'], ['radioTitle', 'Radio song title'],
       ['clock', 'Time of day'], ['tractionState', 'Traction control: on / off'], ['hillHoldState', 'Hill hold: on / off'],
@@ -1184,7 +1184,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
     odometer: 'Shows the distance on the car, in km or miles as the speed. D.O.P.E. sends it; your own code sends it with SetDistance(km, tripKm).',
     trip: 'Shows the trip meter to a tenth, in km or miles as the speed. Reset it in D.O.P.E.\'s vehicle controls window.',
     distUnits: 'Shows km or mi, matching the odometer and the trip.',
-    driveMode: 'Shows D.O.P.E.\'s drive mode in your words and colour for each mode. Leave a mode\'s text empty to show nothing in it.',
+    driveMode: 'Shows D.O.P.E.\'s drive mode in your words and colour for each mode: Eco, Comfort, Street (where every drive starts) and Track. Leave a mode\'s text empty to show nothing in it. Make a text the Drive mode toggle below to switch the mode from the info screen. D.O.P.E. 0.5.327 or later.',
+    cruiseSpeed: 'Shows the speed cruise control holds, in the speedometer\'s units; -- while it is off. D.O.P.E. 0.5.323 or later.',
+    limiterSpeed: 'Shows the speed limiter\'s limit, in the speedometer\'s units; -- while it is off. D.O.P.E. 0.5.323 or later.',
     transmission: 'Shows MT while a manual gearbox mod (such as Manual Transmission) drives in manual, AT otherwise. With a gearbox mod that tells D.O.P.E. its shift mode, it shows that in place of MT: SQ sequential, SQC sequential with clutch, H the H-shifter (D.O.P.E. 0.5.150 or later). Grayed out in the unlit color when neither mod is installed. D.O.P.E. 0.5.136 or later.',
     radioStation: 'Shows the station the car\'s radio plays, as the game names it; nothing with the radio off. D.O.P.E. 0.5.18 or later.',
     radioSong: 'Shows the song the car\'s radio plays; nothing with the radio off. D.O.P.E. 0.5.18 or later.',
@@ -1382,12 +1384,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
           help: 'Optional. The text above is the English fallback.' }, el));
       }
       if (el.content === 'driveMode') {
-        [['modeComfort', 'Comfort text', 'COMFORT'], ['modeSport', 'Sport text', 'SPORT'], ['modeTrack', 'Track text', 'TRACK']].forEach(([k, label, word]) => {
+        // 0.1.26: D.O.P.E.'s four modes; a design from before takes its Sport word and colour for Street
+        if ((el.modeStreet === undefined || el.modeStreet === null) && el.modeSport !== undefined && el.modeSport !== null) el.modeStreet = el.modeSport;
+        if (!el.modeStreetColor && el.modeSportColor) el.modeStreetColor = el.modeSportColor;
+        [['modeEco', 'Eco text', 'ECO'], ['modeComfort', 'Comfort text', 'COMFORT'], ['modeStreet', 'Street text', 'STREET'], ['modeTrack', 'Track text', 'TRACK']].forEach(([k, label, word]) => {
           if (el[k] === undefined || el[k] === null) el[k] = word;
           F.push(field({ key: k, label: label, type: 'text' }, el));
         });
         // each mode's colour, the text's own until one is picked
-        [['modeComfortColor', 'Comfort colour'], ['modeSportColor', 'Sport colour'], ['modeTrackColor', 'Track colour']].forEach(([k, label]) => {
+        [['modeEcoColor', 'Eco colour'], ['modeComfortColor', 'Comfort colour'], ['modeStreetColor', 'Street colour'], ['modeTrackColor', 'Track colour']].forEach(([k, label]) => {
           if (!el[k]) el[k] = el.color;
           F.push(field({ key: k, label: label, type: 'color' }, el));
         });
@@ -1942,8 +1947,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
         + '" aria-pressed="' + !!s.flags[f] + '">' + esc(f) + '</button>').join('') + '</div></div>';
     }
     if (state.design.elements.some((e) => e.type === 'text' && e.content === 'driveMode')) {
-      const mode = Math.max(0, Math.min(2, Math.round(n(s.driveMode, 0))));
-      html += '<div class="ctl"><span>Drive mode</span><div class="chips">' + ['Comfort', 'Sport', 'Track'].map((l, i) =>
+      const mode = Math.max(0, Math.min(3, Math.round(n(s.driveMode, 2))));
+      html += '<div class="ctl"><span>Drive mode</span><div class="chips">' + ['Eco', 'Comfort', 'Street', 'Track'].map((l, i) =>
         '<button class="chip" data-mode="' + i + '" aria-pressed="' + (mode === i) + '">' + l + '</button>').join('') + '</div></div>';
     }
     const pages = G.pageCount(d);
