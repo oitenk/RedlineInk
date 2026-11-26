@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.23
+
+NEW! Marks per rpm number: an arc's tick marks or dashes can follow the rpm numbers on every car, the way the speed marks follow the speed numbers. Set how many marks go to each thousand (1 on each number, 2 also halfway, and so on), and use Line up with to give the arc the rpm numbers' centre, angle at zero and sweep. In the game the marks re-space with the numbers for each car's rev range. Needs "Save to D.O.P.E." and D.O.P.E. 0.5.309 or later.
+
 ## 0.1.22
 
 NEW! D.O.P.E.'s own dashboards as examples: the Templates sheet also lists the seven dashboards that ship with D.O.P.E. (Info Cluster and the six template dashboards as D.O.P.E. has them), each opening as a new design to look at or make your own version of.

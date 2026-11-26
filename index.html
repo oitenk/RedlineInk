@@ -878,7 +878,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
         + '" height="' + g * 5 + '" fill="url(#gridMinor)"/><path d="M ' + g * 5 + ' 0 L 0 0 0 ' + g * 5
         + '" fill="none" stroke="#1a2228" stroke-width="1"/></pattern>' : '';
     // the speed scale for the test drive's car top speed, as the game draws it (speedFromCar)
-    state.view = G.speedView(d, state.sim.carTop);
+    state.view = G.dialView(d, state.sim.carTop); // 0.1.23: rpm marks too
     const els = state.view.elements.filter((el) => G.onShownPage(d, el, live)).map((el) => elementSvg(el, live, defs)).join('');
     state.view = null;
     const sel = selEl();
@@ -1290,7 +1290,24 @@ button, input, select, textarea { font: inherit; color: inherit; }
       pos([['cx', 'Centre X'], ['cy', 'Centre Y'], ['r', 'Radius'], ['thickness', 'Thickness', 0.5], ['start', 'Start angle °'],
         ['sweep', 'Sweep °'], ['segments', 'Segments'], ['gap', 'Gap', 0.5]]);
       F.push('<p class="help" style="grid-column:1/-1;margin:0">Angles run clockwise from 3 o\'clock: 90° is straight down, 270° is straight up.</p>');
-      if (state.design.hook === 'carTuning' && state.design.speedFromCar) {
+      // 0.1.23: marks that follow the rpm numbers on every car (D.O.P.E. 0.5.309)
+      if (state.design.hook === 'carTuning' && !(n(el.speedMarks, 0) > 0)) {
+        F.push(field({ key: 'rpmMarks', label: 'Marks per rpm number', type: 'number', min: 0, max: 20, rebuild: true,
+          help: n(el.rpmMarks, 0) > 0 ? 'The marks follow the rpm numbers on each car: this many to each thousand, each as wide as now. Give the arc the rpm numbers\' centre, angle at zero and sweep (Line up with, below): then the arc\'s start is 0 rpm and its end the full scale, as for the numbers.'
+            : '0: the marks stay as drawn. 1: a mark on each rpm number; 2: on each number and halfway between; and so on. They re-space with the rpm numbers on every car.' }, el));
+        if (n(el.rpmMarks, 0) > 0) {
+          F.push(field({ key: 'speedMarksAt', label: 'Marks sit', type: 'select', rebuild: true,
+            options: [['numbers', 'On the numbers (and between)'], ['between', 'Between the numbers']] }, el));
+          const rpmNums = state.design.elements.filter((e) => e.type === 'numbers' && e.source === 'rpm');
+          if (rpmNums.length) {
+            F.push('<label class="field wide"><span>Line up with</span><select data-lineup data-rebuild>'
+              + '<option value="">Pick the rpm numbers…</option>'
+              + rpmNums.map((e) => '<option value="' + esc(e.id) + '">' + esc('Numbers: ' + e.name) + '</option>').join('')
+              + '</select><span class="help">Copies their centre, angle at zero and sweep, so each mark sits on its number. The radius stays yours.</span></label>');
+          }
+        }
+      }
+      if (state.design.hook === 'carTuning' && state.design.speedFromCar && !(n(el.rpmMarks, 0) > 0)) {
         F.push(field({ key: 'speedMarks', label: 'Marks per speed number', type: 'number', min: 0, rebuild: true,
           help: n(el.speedMarks, 0) > 0 ? 'The marks follow the speed numbers on each car: this many to each number\'s share of the dial, each as wide as now. Set the arc up so it matches the numbers as designed.'
             : '0: the marks stay as drawn. 1 or more: tick marks or dashes that re-space with the speed numbers on each car.' }, el));

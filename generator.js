@@ -802,6 +802,31 @@
     return Object.assign({}, el, { segments: n, start: between ? dialStart : dialStart - pitch / 2, sweep: pitch * n,
       gap: Math.max(0, Math.abs(pitch) * DEG * r - width) });
   }
+  // 0.1.23: rpmMarks follow the rpm numbers: a mark every 1000 / rpmMarks rpm on the arc's own dial (0 at its start, full scale at
+  // start + sweep, as the rpm numbers are laid), each as wide as designed; between the numbers, halfway between those. D.O.P.E. does
+  // the same in Dashboards.reds (BuildSegments, 0.5.309) and lays them again when the car's rev range changes.
+  function rpmMarksArc(el, max) {
+    const marks = Math.round(num(el.rpmMarks, 0));
+    if (!(marks > 0) || !(max > 0)) return el;
+    const n0 = Math.max(1, Math.round(num(el.segments, 1)));
+    const r = num(el.r, 100), start = num(el.start, 135), sweep = num(el.sweep, 270);
+    const width = Math.max(0.5, Math.abs(sweep / n0) * DEG * r - num(el.gap, 0));
+    const unit = 1000 / marks;
+    const count = Math.max(1, Math.floor(max / unit + 0.0001));
+    const between = el.speedMarksAt === 'between';
+    const pitch = sweep * unit / max;
+    const n = between ? count : count + 1;
+    return Object.assign({}, el, { segments: n, start: between ? start : start - pitch / 2, sweep: pitch * n,
+      gap: Math.max(0, Math.abs(pitch) * DEG * r - width) });
+  }
+  // The design as the game draws it: speed marks for the car's top speed (speedView) and rpm marks for its rev range.
+  function dialView(design, topShown, rpmMaxNow) {
+    const v = speedView(design, topShown);
+    const max = num(rpmMaxNow, num(design.rpmMax, 8000));
+    if (!(v.elements || []).some((e) => e.type === 'arc' && num(e.rpmMarks, 0) > 0 && !(num(e.speedMarks, 0) > 0))) return v;
+    return Object.assign({}, v, { elements: v.elements.map((e) => (e.type === 'arc' && num(e.rpmMarks, 0) > 0 && !(num(e.speedMarks, 0) > 0)
+      ? rpmMarksArc(e, max) : e)) });
+  }
   // The design as the game draws it for a car whose top speed shows as topShown (none: as designed).
   function speedView(design, topShown) {
     if (!design.speedFromCar) return design;
@@ -817,6 +842,9 @@
   function check(design) {
     const problems = [];
     const els = design.elements || [];
+    if (els.some((e) => e.type === 'arc' && num(e.rpmMarks, 0) > 0)) {
+      problems.push('Marks that follow the rpm numbers work with "Save to D.O.P.E." and D.O.P.E. 0.5.309 or later. The redscript export keeps the marks as designed.');
+    }
     if (design.speedFromCar || els.some((e) => e.type === 'arc' && num(e.speedMarks, 0) > 0)) {
       problems.push('The speed scale from each car and marks that follow the speed numbers work with "Save to D.O.P.E." and D.O.P.E. 0.5.102 or later. The redscript export keeps the full-scale speed and the marks as designed.');
     }
@@ -2551,7 +2579,7 @@
 
   return {
     FONTS, FONT_WEIGHTS, fontKeyOf, fontStyleOf, ANCHORS, MPS_TO_KMH, MPS_TO_MPH, CT_LAMPS, CT_ICONS, ctLamp, ctIconFor, lampOf, lightBlinks,
-    arcSegments, barSegments, lineRect, boxRect, segmentsFor, carSpeedScale, speedView, designIntervals,
+    arcSegments, barSegments, lineRect, boxRect, segmentsFor, carSpeedScale, speedView, designIntervals, rpmMarksArc, dialView,
     DIAL_MAX, dialNumbers, dialValues, dialPlace, dialTurn, dialBox, dialLabels, dialStep, dialCount,
     displaySpeed, rpmMax, sourceFraction, inRange, hasRange, textValue, gearText, lightOn, litCount, redFromIndex,
     DATE_FORMATS, dateText, TOGGLE_ACTIONS, SWITCH_ACTIONS, STATE_CONTENTS, TYRE_CONTENTS, TYRE_UNITS, TYRE_WARN_COLOR, TYRE_ALARM_COLOR, tyreLevel, tyreFitted, tyreIndexes, tyreCells, pageCount, shownPage, onShownPage, shownToggles, isSelected, songPart, scrollWindow,
