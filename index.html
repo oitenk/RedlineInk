@@ -699,9 +699,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
         const lit = G.litCount(el, G.sourceFraction(d, el, live));
         const red = G.redFromIndex(el);
         body = segs.map((s, i) => {
+          // 0.1.25: a tick between the numbers in its own colour and size
+          const minor = G.isMinorMark(el, i);
           const c = i < lit && litFill ? litFill
+            : minor && el.minorColor ? el.minorColor
             : i >= red ? (i < lit ? el.colorRedOn : el.colorRedOff) : (i < lit ? el.colorOn : el.colorOff);
-          return rectSvg(s, esc(c));
+          const r = minor ? Object.assign({}, s, { w: n(el.minorWidth, 0) > 0 ? n(el.minorWidth) : s.w,
+            h: n(el.minorLength, 0) > 0 ? n(el.minorLength) : s.h }) : s;
+          return rectSvg(r, esc(c));
         }).join('');
       } else if (el.type === 'needle') {
         const frac = G.sourceFraction(d, el, live);
@@ -1293,7 +1298,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
       // 0.1.23: marks that follow the rpm numbers on every car (D.O.P.E. 0.5.309)
       // 0.1.24: an arc following the speed numbers says so, and how to make it follow the rpm numbers instead
       if (state.design.hook === 'carTuning' && n(el.speedMarks, 0) > 0) {
-        F.push('<p class="help" style="grid-column:1/-1;margin:0">This arc's marks follow the <b>speed</b> numbers (Marks per speed number, below), '
+        F.push('<p class="help" style="grid-column:1/-1;margin:0">This arc\'s marks follow the <b>speed</b> numbers (Marks per speed number, below), '
           + 'so on a rev counter they move away from the rpm numbers on every car. For a rev counter, set Marks per speed number to 0; then Marks per rpm number shows here.</p>');
       }
       if (state.design.hook === 'carTuning' && !(n(el.speedMarks, 0) > 0)) {
@@ -1303,6 +1308,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
         if (n(el.rpmMarks, 0) > 0) {
           F.push(field({ key: 'speedMarksAt', label: 'Marks sit', type: 'select', rebuild: true,
             options: [['numbers', 'On the numbers (and between)'], ['between', 'Between the numbers']] }, el));
+          // 0.1.25: the ticks between the numbers, their own look
+          if (n(el.rpmMarks, 0) > 1 && el.speedMarksAt !== 'between') {
+            F.push(sect('Ticks between the numbers'));
+            F.push('<p class="help" style="grid-column:1/-1;margin:0">The marks not on a number. Until you pick a colour they take the colours of the marks; sizes at 0 keep the length and width of the marks.</p>');
+            F.push(field({ key: 'minorColor', label: 'Colour', type: 'color' }, el));
+            F.push(field({ key: 'minorLength', label: 'Length (0: same)', type: 'number', min: 0, step: 0.5 }, el));
+            F.push(field({ key: 'minorWidth', label: 'Width (0: same)', type: 'number', min: 0, step: 0.5 }, el));
+            if (el.minorColor) F.push('<div class="insp-actions" style="grid-column:1/-1;margin:0"><button class="btn small" data-act="clearMinor">Same colour as the marks</button></div>');
+          }
           const rpmNums = state.design.elements.filter((e) => e.type === 'numbers' && e.source === 'rpm');
           if (rpmNums.length) {
             F.push('<label class="field wide"><span>Line up with</span><select data-lineup data-rebuild>'
@@ -1319,6 +1333,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
         if (n(el.speedMarks, 0) > 0) {
           F.push(field({ key: 'speedMarksAt', label: 'Marks sit', type: 'select', rebuild: true,
             options: [['numbers', 'On the numbers (and between)'], ['between', 'Between the numbers']] }, el));
+          // 0.1.25: the ticks between the numbers, their own look
+          if (n(el.speedMarks, 0) > 1 && el.speedMarksAt !== 'between') {
+            F.push(sect('Ticks between the numbers'));
+            F.push('<p class="help" style="grid-column:1/-1;margin:0">The marks not on a number. Until you pick a colour they take the colours of the marks; sizes at 0 keep the length and width of the marks.</p>');
+            F.push(field({ key: 'minorColor', label: 'Colour', type: 'color' }, el));
+            F.push(field({ key: 'minorLength', label: 'Length (0: same)', type: 'number', min: 0, step: 0.5 }, el));
+            F.push(field({ key: 'minorWidth', label: 'Width (0: same)', type: 'number', min: 0, step: 0.5 }, el));
+            if (el.minorColor) F.push('<div class="insp-actions" style="grid-column:1/-1;margin:0"><button class="btn small" data-act="clearMinor">Same colour as the marks</button></div>');
+          }
         }
       }
     } else if (el.type === 'bar') {
@@ -1789,6 +1812,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     const b = e.target.closest('[data-act]'); if (!b) return;
     const act = b.dataset.act;
     if (act === 'del') deleteSelected();
+    else if (act === 'clearMinor') { const el = selEl(); if (el) { delete el.minorColor; changed({ inspector: true }); } } // 0.1.25
     else if (act === 'addRole') {
       const d = state.design;
       d.palette = G.paletteOf(d);

@@ -565,7 +565,7 @@
   // that is gone reads white (the design check says so).
   const MAX_ROLES = 12;
   const COLOR_KEYS = ['color', 'colorOn', 'colorOff', 'colorRedOn', 'colorRedOff', 'colorRed', 'modeComfortColor', 'modeSportColor',
-    'modeTrackColor', 'colorWarn', 'colorAlarm'];
+    'modeTrackColor', 'colorWarn', 'colorAlarm', 'minorColor'];
   const isRole = (v) => /^@[a-z0-9]+$/i.test(String(v || ''));
   const paletteOf = (design) => (Array.isArray(design && design.palette) ? design.palette : []).slice(0, MAX_ROLES);
   const roleOf = (design, v) => (isRole(v) ? paletteOf(design).find((r) => '@' + r.id === v) : null) || null;
@@ -800,7 +800,7 @@
     const pitch = dialSweep / shares;
     const n = between ? shares : shares + 1;
     return Object.assign({}, el, { segments: n, start: between ? dialStart : dialStart - pitch / 2, sweep: pitch * n,
-      gap: Math.max(0, Math.abs(pitch) * DEG * r - width) });
+      gap: Math.max(0, Math.abs(pitch) * DEG * r - width), minorEvery: between ? 0 : Math.round(num(el.speedMarks, 0)) });
   }
   // 0.1.23: rpmMarks follow the rpm numbers: a mark every 1000 / rpmMarks rpm on the arc's own dial (0 at its start, full scale at
   // start + sweep, as the rpm numbers are laid), each as wide as designed; between the numbers, halfway between those. D.O.P.E. does
@@ -817,11 +817,22 @@
     const pitch = sweep * unit / max;
     const n = between ? count : count + 1;
     return Object.assign({}, el, { segments: n, start: between ? start : start - pitch / 2, sweep: pitch * n,
-      gap: Math.max(0, Math.abs(pitch) * DEG * r - width) });
+      gap: Math.max(0, Math.abs(pitch) * DEG * r - width), minorEvery: between ? 0 : marks });
+  }
+  // 0.1.25: the ticks between the numbers (marks not on a number, on an arc whose marks follow the numbers): their own colour, length
+  // and width (0: as the main marks). D.O.P.E. 0.5.310 draws them the same.
+  function isMinorMark(el, i) {
+    const every = Math.round(num(el.minorEvery, 0));
+    return every > 1 && i % every !== 0;
   }
   // The design as the game draws it: speed marks for the car's top speed (speedView) and rpm marks for its rev range.
   function dialView(design, topShown, rpmMaxNow) {
-    const v = speedView(design, topShown);
+    let v = speedView(design, topShown);
+    if (v === design) {
+      // as designed: an arc with speed marks keeps its own segments, every speedMarks-th on a number
+      v = Object.assign({}, design, { elements: (design.elements || []).map((e) => (e.type === 'arc' && num(e.speedMarks, 0) > 0
+        ? Object.assign({}, e, { minorEvery: e.speedMarksAt === 'between' ? 0 : Math.round(num(e.speedMarks, 0)) }) : e)) });
+    }
     const max = num(rpmMaxNow, num(design.rpmMax, 8000));
     if (!(v.elements || []).some((e) => e.type === 'arc' && num(e.rpmMarks, 0) > 0 && !(num(e.speedMarks, 0) > 0))) return v;
     return Object.assign({}, v, { elements: v.elements.map((e) => (e.type === 'arc' && num(e.rpmMarks, 0) > 0 && !(num(e.speedMarks, 0) > 0)
@@ -2579,7 +2590,7 @@
 
   return {
     FONTS, FONT_WEIGHTS, fontKeyOf, fontStyleOf, ANCHORS, MPS_TO_KMH, MPS_TO_MPH, CT_LAMPS, CT_ICONS, ctLamp, ctIconFor, lampOf, lightBlinks,
-    arcSegments, barSegments, lineRect, boxRect, segmentsFor, carSpeedScale, speedView, designIntervals, rpmMarksArc, dialView,
+    arcSegments, barSegments, lineRect, boxRect, segmentsFor, carSpeedScale, speedView, designIntervals, rpmMarksArc, dialView, isMinorMark,
     DIAL_MAX, dialNumbers, dialValues, dialPlace, dialTurn, dialBox, dialLabels, dialStep, dialCount,
     displaySpeed, rpmMax, sourceFraction, inRange, hasRange, textValue, gearText, lightOn, litCount, redFromIndex,
     DATE_FORMATS, dateText, TOGGLE_ACTIONS, SWITCH_ACTIONS, STATE_CONTENTS, TYRE_CONTENTS, TYRE_UNITS, TYRE_WARN_COLOR, TYRE_ALARM_COLOR, tyreLevel, tyreFitted, tyreIndexes, tyreCells, pageCount, shownPage, onShownPage, shownToggles, isSelected, songPart, scrollWindow,

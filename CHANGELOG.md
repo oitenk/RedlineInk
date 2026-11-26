@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.25
+
+NEW! Ticks between the numbers: on an arc whose marks follow the speed or rpm numbers with more than one mark to each number, the marks between the numbers get their own colour, length and width. One arc can now draw the main marks and the smaller red ones that used to need a second arc. Needs "Save to D.O.P.E." and D.O.P.E. 0.5.310 or later.
+
 ## 0.1.24
 
 An arc whose marks follow the speed numbers now says so, and how to switch it to the rpm numbers, and its Marks per speed number can always be set back to 0.
