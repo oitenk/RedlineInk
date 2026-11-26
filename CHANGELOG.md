@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.24
+
+An arc whose marks follow the speed numbers now says so, and how to switch it to the rpm numbers, and its Marks per speed number can always be set back to 0.
+
 ## 0.1.23
 
 NEW! Marks per rpm number: an arc's tick marks or dashes can follow the rpm numbers on every car, the way the speed marks follow the speed numbers. Set how many marks go to each thousand (1 on each number, 2 also halfway, and so on), and use Line up with to give the arc the rpm numbers' centre, angle at zero and sweep. In the game the marks re-space with the numbers for each car's rev range. Needs "Save to D.O.P.E." and D.O.P.E. 0.5.309 or later.

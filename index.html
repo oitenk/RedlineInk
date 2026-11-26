@@ -1291,6 +1291,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
         ['sweep', 'Sweep °'], ['segments', 'Segments'], ['gap', 'Gap', 0.5]]);
       F.push('<p class="help" style="grid-column:1/-1;margin:0">Angles run clockwise from 3 o\'clock: 90° is straight down, 270° is straight up.</p>');
       // 0.1.23: marks that follow the rpm numbers on every car (D.O.P.E. 0.5.309)
+      // 0.1.24: an arc following the speed numbers says so, and how to make it follow the rpm numbers instead
+      if (state.design.hook === 'carTuning' && n(el.speedMarks, 0) > 0) {
+        F.push('<p class="help" style="grid-column:1/-1;margin:0">This arc's marks follow the <b>speed</b> numbers (Marks per speed number, below), '
+          + 'so on a rev counter they move away from the rpm numbers on every car. For a rev counter, set Marks per speed number to 0; then Marks per rpm number shows here.</p>');
+      }
       if (state.design.hook === 'carTuning' && !(n(el.speedMarks, 0) > 0)) {
         F.push(field({ key: 'rpmMarks', label: 'Marks per rpm number', type: 'number', min: 0, max: 20, rebuild: true,
           help: n(el.rpmMarks, 0) > 0 ? 'The marks follow the rpm numbers on each car: this many to each thousand, each as wide as now. Give the arc the rpm numbers\' centre, angle at zero and sweep (Line up with, below): then the arc\'s start is 0 rpm and its end the full scale, as for the numbers.'
@@ -1307,7 +1312,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
           }
         }
       }
-      if (state.design.hook === 'carTuning' && state.design.speedFromCar && !(n(el.rpmMarks, 0) > 0)) {
+      if (state.design.hook === 'carTuning' && (state.design.speedFromCar || n(el.speedMarks, 0) > 0) && !(n(el.rpmMarks, 0) > 0)) { // 0.1.24: also to clear one
         F.push(field({ key: 'speedMarks', label: 'Marks per speed number', type: 'number', min: 0, rebuild: true,
           help: n(el.speedMarks, 0) > 0 ? 'The marks follow the speed numbers on each car: this many to each number\'s share of the dial, each as wide as now. Set the arc up so it matches the numbers as designed.'
             : '0: the marks stay as drawn. 1 or more: tick marks or dashes that re-space with the speed numbers on each car.' }, el));
