@@ -1194,7 +1194,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     radioTitle: 'Shows the title of the song the car\'s radio plays, without the artist; nothing with the radio off. D.O.P.E. 0.5.19 or later.',
     clock: 'Shows the time of day in the game. D.O.P.E. 0.5.18 or later.',
     tractionState: 'Shows whether traction control is on for this drive, in your words; -- with D.O.P.E.\'s tire model off. Make it a toggle below to switch it from the info screen.',
-    tcLevel: 'Shows the traction control level, 10 (the most control) to 1 (the least), whether or not traction control is switched on. Make it the Traction control level toggle below to step it down from the info screen: each press is one step less control, and from 1 it goes back to 10. Needs D.O.P.E. 0.5.348 or later.',
+    tcLevel: 'Shows the traction control level, 10 (the most control) to 1 (the least), whether or not traction control is switched on. Make it the Traction control level toggle below to set it from the info screen: the switch key (Enter) opens it, up is more control and down is less, and Enter closes it. Needs D.O.P.E. 0.5.349 or later.',
     hillHoldState: 'Shows whether hill hold is armed for this drive, in your words. Make it a toggle below to switch it from the info screen.',
     launchState: 'Shows whether launch control is on for this drive, in your words; -- with D.O.P.E.\'s tire model off. Make it a toggle below to switch it from the info screen.',
     tyreFL: 'Shows the front left tire\'s pressure in the unit shown by the tire pressure unit readout; 0 for a burst tire, -- on a bike. D.O.P.E. 0.5.25 or later. The tire group (in the tools) lays out every tire in one box.',
@@ -1431,6 +1431,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
         F.push(field({ key: 'action', label: 'Toggle on the info screen', type: 'select', wide: true, rebuild: true,
           options: [['', 'None']].concat(G.TOGGLE_ACTIONS),
           help: el.action === 'launchRpm' ? 'The info screen\'s select keys (the up and down arrows to start with) highlight it; its switch key (Enter) opens it, then up and down raise and lower the launch rpm 250 at a time, and Enter closes it. It shows between arrows while open. Pair it with the launch rpm readout, or put the readout in this text. D.O.P.E. 0.5.22 or later.'
+            : el.action === 'tcLevel' ? 'The info screen\'s select keys (the up and down arrows to start with) highlight it; its switch key (Enter) opens it, then up gives one level more control and down one less (10 is the most, 1 the least), and Enter closes it. It shows between arrows while open. Pair it with the traction control level readout, or put the readout in this text. D.O.P.E. 0.5.349 or later.'
             : el.action ? 'The info screen\'s select keys (the up and down arrows to start with) highlight it, and its switch key (Enter) switches this for the drive, as its own key does. Pair it with that feature\'s on / off readout, or put the readout in this text.'
             : 'Makes this text a toggle the player can highlight and switch from the info screen.' }, el));
       }
@@ -2036,6 +2037,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
         s.selected = 0;
         s.editing = false;
         renderInspector(); renderLayers();
+      } else if (which <= 3 && s.editing && (() => { const l = G.shownToggles(d, simState()); const p = l[Math.max(0, Math.min(l.length - 1, Math.round(n(s.selected, 0))))]; return p && p.action === 'tcLevel'; })()) {
+        // 0.1.28: the traction control level open: up is one level more control, down one less, 1 to 10 (as D.O.P.E. 0.5.349 does)
+        s.tcLevel = Math.max(1, Math.min(10, Math.round(n(s.tcLevel, 9)) + (which === 2 ? 1 : -1)));
       } else if (which <= 3 && s.editing) {
         // the launch rpm open: 250 a step, from 15% of the revs up to the limiter, rounded to 50 (as D.O.P.E. does)
         const top = G.rpmMax(d, simState()), low = 0.15 * top;
@@ -2047,9 +2051,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
       } else {
         const list = G.shownToggles(d, simState());
         const pick = list[Math.max(0, Math.min(list.length - 1, Math.round(n(s.selected, 0))))];
-        if (pick && pick.action === 'launchRpm') s.editing = !s.editing;
+        if (pick && (pick.action === 'launchRpm' || pick.action === 'tcLevel')) s.editing = !s.editing;
         else if (pick && pick.action === 'tyreUnit') s.tyreUnit = (Math.round(n(s.tyreUnit, 0)) + 1) % 4;
-        else if (pick && pick.action === 'tcLevel') s.tcLevel = Math.round(n(s.tcLevel, 9)) <= 1 ? 10 : Math.round(n(s.tcLevel, 9)) - 1;
         else if (pick) s.toggles[pick.action] = !s.toggles[pick.action];
       }
     }

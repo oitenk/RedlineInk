@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.28
+
+The traction control level toggle now works like the launch rpm: the switch key opens it, up and down set it (up is more control), and the switch key closes it. It shows between arrows while open. Needs D.O.P.E. 0.5.349 or later.
+
 ## 0.1.27
 
 NEW! Traction control level: a readout for D.O.P.E.'s traction control level (10 is the most control, 1 the least), and an info screen toggle that steps it down one level a press, back to 10 after 1. Needs D.O.P.E. 0.5.348 or later.

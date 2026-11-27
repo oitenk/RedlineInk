@@ -310,8 +310,8 @@
   // D.O.P.E. 0.5.22: launchRpm is not switched; Enter opens it, the select keys raise and lower it, Enter closes it
   const TOGGLE_ACTIONS = [['traction', 'Traction control'], ['hillHold', 'Hill hold'], ['launch', 'Launch control'],
     ['launchRpm', 'Launch rpm (set with up and down)'], ['tyreUnit', 'Tire pressure unit'], ['driveMode', 'Drive mode (the next one)'],
-    // 0.1.27: traction control level (D.O.P.E. 0.5.348): one step less control a press, 1 then back to 10
-    ['tcLevel', 'Traction control level (one step less control)']];
+    // 0.1.28: traction control level (D.O.P.E. 0.5.349): opened and set like the launch rpm (0.1.27 stepped it down a press)
+    ['tcLevel', 'Traction control level (set with up and down)']];
   const SWITCH_ACTIONS = TOGGLE_ACTIONS.filter(([k]) => k !== 'launchRpm' && k !== 'tyreUnit' && k !== 'driveMode' && k !== 'tcLevel');
   // D.O.P.E. 0.5.25: tyre pressures (psi in the preview state), shown in the dashboard's unit
   // D.O.P.E. 0.5.89: a six-wheeler's middle pair as 4 (left) and 5 (right); a four-wheeler has none, so they show --
@@ -437,7 +437,7 @@
   function textValue(design, el, state) {
     let value = plainTextValue(design, el, state);
     const selected = isSelected(design, el, state);
-    if (selected && state.editing && el.action === 'launchRpm') value = '< ' + value + ' >';
+    if (selected && state.editing && (el.action === 'launchRpm' || el.action === 'tcLevel')) value = '< ' + value + ' >';
     return selected ? (design.selectMark ?? '> ') + value : value;
   }
 
