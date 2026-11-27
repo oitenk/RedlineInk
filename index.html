@@ -457,7 +457,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     zoom: 'fit',
     grid: 10, snap: true, showGrid: true, ghosts: true,
     sim: { carTop: 0, speed: 79, rpm: 4300, gear: 3, fuel: 0.58, metric: null, flags: {}, values: {}, lamps: { power: 1, engine: 1 },
-      odometerKm: 77612.4, tripKm: 19.8, driveMode: 2, transmission: 1,
+      odometerKm: 77612.4, tripKm: 19.8, driveMode: 2, tcLevel: 9, transmission: 1,
       page: 1, selected: 0, toggles: { traction: true, hillHold: false, launch: true }, launchRpm: 8000, editing: false, tyres: [32, 32, 32, 32, 32, 32], tyreLoss: [0, 0, 0, 0, 0, 0], sixWheeler: false, leakTyre: 2, tyreUnit: 0, date: { year: 2077, month: 4, day: 10, weekday: 5 },
       radioOn: true, radioStation: 'Night City Radio', radioSong: 'Artist Name - A Rather Long Song Title', clockMinutes: 19 * 60 + 5 },
     tab: 'layers',
@@ -595,7 +595,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     const metric = s.metric === null ? d.units !== 'mph' : s.metric;
     const mps = s.speed / (metric ? G.MPS_TO_KMH : G.MPS_TO_MPH);
     return { speedMps: mps, rpm: s.rpm, rpmMax: d.rpmMax, gear: s.gear, fuel: s.fuel, metric: metric,
-      flags: s.flags, values: s.values, lamps: s.lamps, odometerKm: s.odometerKm, tripKm: s.tripKm, driveMode: s.driveMode, transmission: s.transmission,
+      flags: s.flags, values: s.values, lamps: s.lamps, odometerKm: s.odometerKm, tripKm: s.tripKm, driveMode: s.driveMode, tcLevel: s.tcLevel, transmission: s.transmission,
       page: shownPageNow(), selected: s.selected, toggles: s.toggles, launchRpm: s.launchRpm, editing: s.editing, tyres: simTyres().map((p, i) => (s.tyreLoss[i] >= 1 ? 0 : p * (1 - s.tyreLoss[i]))), tyreLoss: s.tyreLoss, sixWheeler: !!s.sixWheeler, tyreUnit: s.tyreUnit, date: s.date, radioOn: s.radioOn, radioStation: s.radioStation,
       radioSong: s.radioSong, clockMinutes: s.clockMinutes };
   }
@@ -1154,7 +1154,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
       ['driveMode', 'Drive mode (Eco, Comfort, Street, Track)'], ['cruiseSpeed', 'Cruise control: set speed'], ['limiterSpeed', 'Speed limiter: set speed'], ['transmission', 'Gearbox: AT, MT, SQ, SQC or H'], ['carName', 'Car name'],
       ['carRecord', 'Car record name (for the Cars rule)'], ['radioStation', 'Radio station'], ['radioSong', 'Radio song (artist - title)'],
       ['radioArtist', 'Radio artist'], ['radioTitle', 'Radio song title'],
-      ['clock', 'Time of day'], ['tractionState', 'Traction control: on / off'], ['hillHoldState', 'Hill hold: on / off'],
+      ['clock', 'Time of day'], ['tractionState', 'Traction control: on / off'], ['tcLevel', 'Traction control: level (10 most control, 1 least)'], ['hillHoldState', 'Hill hold: on / off'],
       ['launchState', 'Launch control: on / off'], ['launchRpm', 'Launch control: launch rpm'],
       ['tyreFL', 'Tire pressure: front left'], ['tyreFR', 'Tire pressure: front right'], ['tyreRL', 'Tire pressure: rear left'],
       ['tyreRR', 'Tire pressure: rear right'], ['tyreML', 'Tire pressure: middle left (six wheels)'],
@@ -1194,6 +1194,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     radioTitle: 'Shows the title of the song the car\'s radio plays, without the artist; nothing with the radio off. D.O.P.E. 0.5.19 or later.',
     clock: 'Shows the time of day in the game. D.O.P.E. 0.5.18 or later.',
     tractionState: 'Shows whether traction control is on for this drive, in your words; -- with D.O.P.E.\'s tire model off. Make it a toggle below to switch it from the info screen.',
+    tcLevel: 'Shows the traction control level, 10 (the most control) to 1 (the least), whether or not traction control is switched on. Make it the Traction control level toggle below to step it down from the info screen: each press is one step less control, and from 1 it goes back to 10. Needs D.O.P.E. 0.5.348 or later.',
     hillHoldState: 'Shows whether hill hold is armed for this drive, in your words. Make it a toggle below to switch it from the info screen.',
     launchState: 'Shows whether launch control is on for this drive, in your words; -- with D.O.P.E.\'s tire model off. Make it a toggle below to switch it from the info screen.',
     tyreFL: 'Shows the front left tire\'s pressure in the unit shown by the tire pressure unit readout; 0 for a burst tire, -- on a bike. D.O.P.E. 0.5.25 or later. The tire group (in the tools) lays out every tire in one box.',
@@ -2048,6 +2049,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
         const pick = list[Math.max(0, Math.min(list.length - 1, Math.round(n(s.selected, 0))))];
         if (pick && pick.action === 'launchRpm') s.editing = !s.editing;
         else if (pick && pick.action === 'tyreUnit') s.tyreUnit = (Math.round(n(s.tyreUnit, 0)) + 1) % 4;
+        else if (pick && pick.action === 'tcLevel') s.tcLevel = Math.round(n(s.tcLevel, 9)) <= 1 ? 10 : Math.round(n(s.tcLevel, 9)) - 1;
         else if (pick) s.toggles[pick.action] = !s.toggles[pick.action];
       }
     }

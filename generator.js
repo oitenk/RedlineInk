@@ -309,8 +309,10 @@
   // ---- the info screen (D.O.P.E. 0.5.18): parts on pages (0 always shown), toggles that a key switches, on/off readouts
   // D.O.P.E. 0.5.22: launchRpm is not switched; Enter opens it, the select keys raise and lower it, Enter closes it
   const TOGGLE_ACTIONS = [['traction', 'Traction control'], ['hillHold', 'Hill hold'], ['launch', 'Launch control'],
-    ['launchRpm', 'Launch rpm (set with up and down)'], ['tyreUnit', 'Tire pressure unit'], ['driveMode', 'Drive mode (the next one)']];
-  const SWITCH_ACTIONS = TOGGLE_ACTIONS.filter(([k]) => k !== 'launchRpm' && k !== 'tyreUnit' && k !== 'driveMode');
+    ['launchRpm', 'Launch rpm (set with up and down)'], ['tyreUnit', 'Tire pressure unit'], ['driveMode', 'Drive mode (the next one)'],
+    // 0.1.27: traction control level (D.O.P.E. 0.5.348): one step less control a press, 1 then back to 10
+    ['tcLevel', 'Traction control level (one step less control)']];
+  const SWITCH_ACTIONS = TOGGLE_ACTIONS.filter(([k]) => k !== 'launchRpm' && k !== 'tyreUnit' && k !== 'driveMode' && k !== 'tcLevel');
   // D.O.P.E. 0.5.25: tyre pressures (psi in the preview state), shown in the dashboard's unit
   // D.O.P.E. 0.5.89: a six-wheeler's middle pair as 4 (left) and 5 (right); a four-wheeler has none, so they show --
   const TYRE_CONTENTS = { tyreFL: 0, tyreFR: 1, tyreRL: 2, tyreRR: 3, tyreML: 4, tyreMR: 5 };
@@ -481,6 +483,8 @@
       case 'trip': return distanceText(state.tripKm, metric, true);
       case 'distUnits': return metric ? 'km' : 'mi';
       case 'driveMode': return modeWord(el, state.driveMode);
+      // 0.1.27: traction control level, 10 the most control ... 1 the least (D.O.P.E. 0.5.348; the preview starts at 9)
+      case 'tcLevel': return String(Math.max(1, Math.min(10, Math.round(num(state.tcLevel, 9)))));
       // 0.1.26: cruise control's and the limiter's set speeds, -- while off (the preview: cruise at 60, the limiter off)
       case 'cruiseSpeed': return state.lamps && state.lamps.cruise >= 1 ? (metric ? '100' : '60') : '--';
       case 'limiterSpeed': return state.lamps && state.lamps.limiter >= 1 ? (metric ? '80' : '50') : '--';
@@ -953,7 +957,7 @@
         problems.push(label + ' has a localization key with spaces or symbols.');
       }
     });
-    const infoContents = ['transmission', 'radioStation', 'radioSong', 'radioArtist', 'radioTitle', 'clock', 'tractionState', 'hillHoldState', 'launchState', 'launchRpm', 'tyreFL', 'tyreFR', 'tyreRL', 'tyreRR', 'tyreML', 'tyreMR', 'tyreUnit', 'date', 'fuelLeft', 'fuelUnit', 'fuelRange', 'fuelEconomy', 'fuelEconomyUnit', 'launchTime', 'launchBest', 'cruiseSpeed', 'limiterSpeed'];
+    const infoContents = ['transmission', 'radioStation', 'radioSong', 'radioArtist', 'radioTitle', 'clock', 'tractionState', 'hillHoldState', 'launchState', 'launchRpm', 'tyreFL', 'tyreFR', 'tyreRL', 'tyreRR', 'tyreML', 'tyreMR', 'tyreUnit', 'date', 'fuelLeft', 'fuelUnit', 'fuelRange', 'fuelEconomy', 'fuelEconomyUnit', 'launchTime', 'launchBest', 'cruiseSpeed', 'limiterSpeed', 'tcLevel'];
     if (els.some((e) => num(e.page, 0) > 0 || e.action || (e.type === 'text' && infoContents.includes(e.content)))) {
       problems.push('The info screen (pages, toggles, the radio, the clock, MT / AT and the on / off readouts) works with "Save to D.O.P.E." and D.O.P.E. 0.5.18 or later. '
         + 'The redscript export shows every page at once, the toggles do nothing and those readouts stay empty.');

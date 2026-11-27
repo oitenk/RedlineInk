@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.27
+
+NEW! Traction control level: a readout for D.O.P.E.'s traction control level (10 is the most control, 1 the least), and an info screen toggle that steps it down one level a press, back to 10 after 1. Needs D.O.P.E. 0.5.348 or later.
+
 ## 0.1.26
 
 NEW! Drive modes: the drive mode readout has D.O.P.E.'s four modes, Eco, Comfort, Street and Track, each with its own word and colour (a design made for three modes keeps its Sport word and colour for Street), and a text can be the Drive mode toggle, so the player switches to the next mode from the info screen. Lights for each mode. Needs "Save to D.O.P.E." and D.O.P.E. 0.5.327 or later.
